@@ -98,7 +98,7 @@ The source of truth is `js/topic-taxonomy.js`.
 
 1. **Validate the topic before writing anything.** Use `resolveTopic()` or `isValidTopicId()` from `js/topic-taxonomy.js`. If the Topic and Topic ID disagree, the topic is missing, or the topic is not in the table, **stop and ask the owner**. Never guess, never fall back to a default, and never create a new topic.
 2. **Write the stable topic IDs** into the set document as `topicIds` (one or more, for example `["free-time"]` or `["numbers", "people"]`), plus `topicId` equal to the first. Never write display labels. The editor and `saveSet()` refuse a set without at least one valid topic, and Firestore rules reject unknown or duplicate IDs.
-3. **Scripts and imports** that write documents directly must build the topic fields with `topicFieldsFor()` from `scripts/vocabulary-import/topic-fields.mjs`. This writes `topicIds` (all topics) and `topicId` (the first). They must also run `node scripts/vocabulary-import/check-set.mjs set.json --project <project>` before writing, which refuses unknown, retired or duplicate topics and an ID that already exists.
+3. **Scripts and imports** that write documents directly must build the topic fields with `topicFieldsFor()` from `scripts/vocabulary-import/topic-fields.mjs`. This writes `topicIds` (all topics) and `topicId` (the first). For a **new** set they must also run `node scripts/vocabulary-import/check-set.mjs set.json --project <project>` before writing. It refuses unknown, retired or duplicate topics and an ID that already exists. `check-set.mjs` is a **creation-only** check, so updates to an existing set use the separate update preflight in §6.
    - Never hand-write topic fields. The import scripts kept in `The Mandarin Room/imports/` from before 26 Nov write only `topicId` and must not be copied unchanged.
    - The rules apply to client writes only.
    - Admin and REST imports bypass the rules, so the script itself must validate the topic.
@@ -147,12 +147,12 @@ Earlier folders (Sports, Countries II/III and others) predate Topics. They are r
    - Build `set.json` with `topicFieldsFor()` and item IDs per §7.
    - Prepare images per `docs/ASSETS.md` and record hashes in `asset-manifest.json`.
    - Review a contact sheet on a light and a dark background.
-   - Run `check-set.mjs` against both projects.
+   - Run the preflight for the operation type: **creation** or **update** (below).
 4. **Staging:**
    - Snapshot `vocabularySets` and `vocabularyTeacherVoices` in **both** projects.
    - Upload images create-only and re-download them byte-identical.
-   - Write the set with one create-only commit (`currentDocument.exists: false`). When an existing set must be updated, use an `updateTime` precondition and a field mask (`items` only, as Colours I did).
-   - Snapshot again. Prove that only the intended documents changed, Teacher Voice is unchanged in both projects, and the other project is unchanged. Read back the full document.
+   - Write with the write rule for the operation type (below).
+   - Snapshot again. Prove that only the intended documents changed, Teacher Voice is unchanged in both projects, and the other project is unchanged. Read back and verify the complete resulting document.
 5. **Verify in Staging:**
    - Student View for every entry (text, image loads, AI Voice button), with AI Voice played at least once.
    - The topic page on a Staging preview (`#/topics?topic=<id>`): title, cover, year.
@@ -168,6 +168,27 @@ Earlier folders (Sports, Countries II/III and others) predate Topics. They are r
 9. **Report:** write `REPORT.md` in the import folder with the ten report sections (`docs/PROJECT_STANDARDS.md` §7), including the Student View link.
 
 Never modify other sets, Teacher Voice records or application code as part of an import.
+
+### 6.1 Preflight and write rules: new set vs existing set
+
+The two operations have different checks. Do not run the creation check against an existing set, and never change an existing set's ID to get past it.
+
+| | **New set creation** | **Existing set update** (for example Colours I's new images) |
+|---|---|---|
+| Identity | The set ID must **not** already exist in the target project | Confirm the **exact existing** set ID and every affected item ID. Item IDs are never regenerated (§7) |
+| Preflight | `check-set.mjs set.json --project <project>` in each target project | Do **not** use `check-set.mjs`: it rejects any existing ID. Instead, read the current document, save it as the baseline snapshot and review it |
+| Topics | `topicFieldsFor()`; `check-set.mjs` validates them | Validate with `checkSetTopics()` / `topicFieldsFor()` from `topic-fields.mjs`. Never drop `topicId` / `topicIds` |
+| Content | Validate the prepared items: order, pinyin (§8), English (§9), item IDs (§7), images | Validate the intended changes only, against the baseline: old value → new value for each target field and item |
+| Preservation | n/a | Every non-target field, item order, ID, cover, audio setting and all Teacher Voice records stay unchanged |
+| Write | One create-only commit: `currentDocument.exists: false` | `currentDocument.updateTime` equal to the baseline's `updateTime`, plus a field mask limited to the changed fields (for example `items`) |
+| After | Full readback equals the prepared document | Full readback equals the baseline plus exactly the intended changes. Teacher Voice is unchanged |
+
+**What `check-set.mjs` covers today:**
+- canonical topic fields;
+- set ID format and that the ID is free;
+- year level.
+
+It has **no update mode** and does **not** validate items, pinyin, English, images or audio, so passing it is not content acceptance. Updates rely on the baseline review and preconditions above. An update mode belongs to the future import tool (§10); the checker was not changed in Phase 3 or 4B.
 
 ## 7. Data model and stable IDs
 
@@ -200,7 +221,7 @@ Never modify other sets, Teacher Voice records or application code as part of an
   - `<english-id>` is the English meaning in lowercase, with non-alphanumerics turned to single hyphens.
   - `<set-suffix>` is the set ID without its year prefix.
 - **Editor-generated IDs** (such as `banana-mtqvbivc`, `item-mtqvdkso`) and plain IDs from earlier imports (such as `afghanistan`) remain valid.
-- **Collisions:** an item ID must be unique within its set. If two entries would produce the same ID (for example two senses of one English word), add a short disambiguator from the Chinese or pinyin (`orange-colour-…` versus `orange-fruit-…`) and report it. Never reuse or overwrite an existing ID. `check-set.mjs` refuses a set ID that already exists.
+- **Collisions:** an item ID must be unique within its set. If two entries would produce the same ID (for example two senses of one English word), add a short disambiguator from the Chinese or pinyin (`orange-colour-…` versus `orange-fruit-…`) and report it. Never reuse or overwrite an existing ID. For new sets, `check-set.mjs` refuses a set ID that already exists. It does not check item IDs, so item uniqueness is checked by the import script or by manual review.
 - **IDs are identity, not content.** An ID is never regenerated or changed when the translation, spelling, capitalisation, set title or topic changes. Edit the content fields and keep the ID.
 - **Teacher Voice depends on IDs:** recordings are keyed `vocabularyTeacherVoices/{setId}--{itemId}`, so preserving IDs preserves recordings.
 - **No ID migration** is performed or planned under this standard. A proposed migration (such as the Family proposal in the 28 Nov capitalisation record) needs its own approval and a reference-impact audit.
@@ -252,7 +273,7 @@ Approved by the owner and applied to existing content on 28 Nov 2026. Source: `T
 The tool must consolidate the verified safety patterns from the Sports, Countries, Colours and Fruit II imports:
 1. **Input validation:** exact entries and order; pinyin per §8, accepting `ü`; English per §9; year; title.
 2. **Stable item ID generation** per §7, with collision reporting.
-3. **Topic validation** through `topicFieldsFor()` and `check-set.mjs`.
+3. **Topic validation** through `topicFieldsFor()` and `check-set.mjs`, plus a separate **update mode** (§6.1) that requires an existing ID, a baseline, `updateTime` preconditions and field masks.
 4. **Image processing** per `docs/ASSETS.md` §3, with an asset manifest, contact sheets and edge and transparency checks.
 5. **Reference-safe cover reuse** (`docs/ASSETS.md` §4).
 6. **Create-only database writes** (`exists: false`); for updates, `updateTime` preconditions and field masks.

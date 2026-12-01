@@ -17,7 +17,7 @@ This repository is the **shared standards hub** for The Mandarin Room. Before an
 
 | Environment | Where | Deployed from | How |
 |---|---|---|---|
-| **Production app** | themandarinroom.github.io/vocabularylibrary/ (Library, editor, Student View, `tools/*`) | `main` | GitHub Pages builds `main` automatically. A change to `main` **is** a Production release |
+| **Production app** | themandarinroom.github.io/vocabularylibrary/ (Library, editor, Student View, `tools/*`) | `main` | GitHub Pages builds `main` automatically. **Merging into `main` is the Production publication boundary:** every merge, documentation included, triggers a Pages build |
 | **Production data** | Firestore and Storage in `the-mandarin-room` | Editor saves; approved import scripts | `docs/VOCABULARY_SET_CREATION.md` §6 |
 | **Firebase Rules** | `firestore.rules`, `storage.rules` | This repository's root, as the only authority (`docs/PROJECT_STANDARDS.md` §6) | `firebase deploy --only firestore:rules`, only with separate approval. ⚠ `storage.rules` is behind Production: never deploy it as-is |
 | **Staging** | `the-mandarin-room-staging` | Local previews with the Staging runtime config; temporary github.io repositories for iPad tests | No automatic deploy |
@@ -29,7 +29,7 @@ This repository is the **shared standards hub** for The Mandarin Room. Before an
   - Application code, games, Rules, schema, auth and infrastructure always need a separate approval after Staging.
   - Neither agent approves its own release.
 - **Keep the push guard:** `remote.origin.pushurl` stays `PUSH-DISABLED-<date>`. Never re-enable it with `git config`. Approved pushes go to the explicit URL: `git push https://github.com/themandarinroom/vocabularylibrary.git <branch>`.
-- **Never force-push, rebase, reset or delete a shared branch.** Never push directly to `main` except the approved fast-forward described in §6.
+- **Never force-push, rebase, reset or delete a shared branch. Never push directly to `main`.** Every change to `main` arrives through a merged Pull Request (§6). There is no emergency direct-push exception; one would need its own explicit owner decision.
 - **Never weaken a test, guard or check to make it pass.** A failing check is a finding to report.
 - **`main` has no GitHub branch protection** (checked 28 Nov 2026), unlike the website's `production`. Whether to add it is an open owner decision. Until then, the rules above are the protection.
 
@@ -63,22 +63,23 @@ Stop and ask the owner before:
 
 ## 6. Release procedure
 
-**A. Application code (the default; Decision 8)**
+**All future formal repository changes go through a Pull Request.** That includes application code, documentation, schema- and data-model-related commits, and code reverts. Merging into `main` publishes to GitHub Pages, so **every merge needs the owner's approval.**
+
+**A. Pull Request workflow**
 1. Branch per §3, implement the approved change, and run §4.
 2. Verify in Staging where applicable, and get the owner's device check when the change affects classroom use.
 3. With approval to publish the branch, push it to the explicit URL and open a Pull Request against `main`.
-4. With the owner's approval of the release, **squash-merge** the PR. The PRs merged so far (#4–#9) were squash-merged from the `themandarinroom` account.
-5. Wait for the Pages build, then verify every changed live file byte-for-byte against the merged commit, and smoke-test the affected pages and tools.
-6. Record the release in §7, with the rollback point.
+4. With the owner's approval, **squash-merge** the PR. PRs #4–#9 were squash-merged from the `themandarinroom` account. Neither agent approves its own release.
+5. Record the merged SHA. Wait for the Pages build, verify every changed live file byte-for-byte against it, and smoke-test the affected pages and tools.
+6. Record the release in §7, with the previous good commit, through the PR process.
 
-**B. Documentation-only or data-model commits** (such as Topics, rules authority) were historically fast-forwarded to `main` by an explicit-URL push after approval. A PR is preferred for these too.
-
-**C. Vocabulary content publication** (new sets, images, covers, content corrections) is a data operation, not a code release. It needs no PR. Follow `docs/VOCABULARY_SET_CREATION.md` §6. It is recorded in its import report, not in §7.
+**B. Vocabulary content publication** (new sets, images, covers, content corrections) is a Firestore and Storage data operation, not a repository change. It stays outside the code PR workflow and follows the risk-based approval policy (`docs/PROJECT_STANDARDS.md` §5) and `docs/VOCABULARY_SET_CREATION.md` §6. It is recorded in its import report, not in §7.
 
 **Rollback:**
-- Open a revert commit (`git revert <range>`) through a PR, or an approved fast-forward. Never force-push.
-- The previous good commit for each release is in §7.
-- For data, use the import's before-snapshot and the documented reverse operation.
+- **Code and documentation:** a revert commit (`git revert <range>`) in a branch, through an approved PR. No direct push and no force-push. The previous good commit for each release is in §7.
+- **Data:** use the import's before-snapshot and the documented reverse operation, under the same approval policy as the original operation.
+
+**Historical practice (facts only, not an exception):** before 28 Nov 2026, several documentation, rules and data-model commits were fast-forwarded to `main` by an approved explicit-URL push, without a PR. In §7 these are the rows without a PR number: `dfcf342`, `e94cacd`, `56db84f`, `2a084e2`, `6fc48a2`, `b3a29f2`, the 22 Nov header and Great Wall commits, and `04d9a15`. They do not authorise future direct pushes.
 
 ## 7. Release history (`main`)
 

@@ -116,7 +116,11 @@ When Production approval is absent or ambiguous, do not publish.
 Approval for one action never carries over to the next. Neither agent may approve its own Production release. The push guards and protected branches stay in force.
 
 **Release workflows**
-- **Application code** (Decision 8): branch → change → tests → Staging verification where applicable → Pull Request → owner approval → merge → deploy when authorised → verify live → record the release and rollback reference.
+- **Repository changes** (Decision 8): branch → change → tests → Staging verification where applicable → Pull Request → owner approval → merge → deploy when authorised → verify live → record the release and rollback reference.
+  - Every formal repository change goes through a PR, in both repositories: application code, documentation, schema-related commits and code reverts. No direct push to `main` or `production`.
+  - **Vocabulary Library:** merging into `main` is itself the Production publication (GitHub Pages), so every merge needs owner approval.
+  - **Website:** the merged `production` SHA is built and deployed to Hosting as a separately authorised step. Documentation-only merges need no deploy.
+  - Historical direct fast-forwards are recorded as facts only.
   - The procedures are in each repository's `AGENTS.md` (vocabularylibrary §4–§7, website §4–§7).
 - **Vocabulary content publication** (new sets, images, covers, content corrections) changes Firestore and Storage data, not code. It needs no code Pull Request.
   - It follows `docs/VOCABULARY_SET_CREATION.md` §6.
@@ -188,7 +192,12 @@ Paths are on the owner's Mac. **Do not delete, reset, clean, stash, relocate or 
 **Canonical sources**
 - **Release source:** `origin/main` (vocabularylibrary) and `origin/production` (website). Start new work from these, in a new worktree or branch, never in the historical checkout.
 - **Topics helper dependency:** the import scripts in `imports/colours-i-ii` and `imports/fruit-ii` load `topic-fields.mjs` from the **`vocabularylibrary-topics` worktree**. That worktree's content was identical to `main` on 28 Nov. Future maintained tools must import from a checkout of `origin/main`.
-- **Website build dependency:** `build-production.mjs` reads `../../vocabularylibrary/js/firebase-config.js`. `tests/topics-restructure.test.mjs` looks for `../vocabularylibrary-topics`, then `../vocabularylibrary` (override with `VOCABULARY_LIBRARY_DIR`). Point them at a clean `git archive` of `origin/main` when in doubt.
+- **Website build and test dependencies:**
+  - `build-production.mjs` reads `../vocabularylibrary/js/firebase-config.js`.
+  - `tests/topics-restructure.test.mjs` looks for `../vocabularylibrary-topics`, then `../vocabularylibrary` (override with `VOCABULARY_LIBRARY_DIR`).
+  - `tests/unit-library-integration.test.mjs` reads `../units-repository/library-order.mjs`, from a checkout of `themandarinroom/units`. The file is tracked on its `main` branch; the historical workspace copy is untracked. The path has no override.
+  - Without the Units sibling the suite passes 120/121; with clean `origin/main` archives of both siblings it passes 121/121.
+  - Point the siblings at clean `git archive`s of `origin/main` when in doubt (website `AGENTS.md` §4).
 - **Functions:**
   - **Production source:** commit `27ffd1d` plus the Topics v1.1 patch on branch `claude/topics-v1.1-functions` (`e399672`).
   - **Word Randomiser live-session Functions:** this repo's `functions/`.
@@ -232,6 +241,13 @@ Paths are on the owner's Mac. **Do not delete, reset, clean, stash, relocate or 
 
 ## 11. Open items carried forward
 
+- **Coordinated merge order for Shared Standards v1.0** (after owner acceptance):
+  1. Merge vocabularylibrary PR #10 (this hub). It publishes to Pages, so the merge needs owner approval.
+  2. Verify the hub documents and their links on `main`.
+  3. Merge website PR #1.
+  4. Verify all cross-repository references.
+
+  The website's links to `…/blob/main/docs/…` are correct permanent targets that resolve only after step 1.
 - **Owner actions:**
   - delete the temporary `themandarinroom/tarsia-staging` repository (agents lack the `delete_repo` scope);
   - review the historical workspace checkout.
@@ -239,6 +255,10 @@ Paths are on the owner's Mac. **Do not delete, reset, clean, stash, relocate or 
   - Rules verification and alignment (§6);
   - commit the Functions source (§8);
   - the maintained import tool (`docs/VOCABULARY_SET_CREATION.md` §10);
+  - a reproducible website test setup: an explicit override or pinned fixture for the `units-repository` and `vocabularylibrary` sibling dependencies;
+  - a single maintained Staging deploy guard (copies currently live in each `work/*-staging/` folder);
+  - GitHub enforcement: whether to protect vocabularylibrary `main` and require PR reviews and status checks (a settings change; owner decision);
+  - tool header standard v1.1 and its ownership;
   - pinyin `ü` in import validators;
   - drop the legacy `topicId` (`docs/TOPICS.md`);
   - move Unit publication to the new topic IDs.

@@ -22,7 +22,7 @@
 | Vocabulary PNG master (scripted imports) | 1024 × 1024 transparent RGBA canvas; the subject keeps its own aspect ratio and is centred, with transparent padding |
 | Delivery image (scripted imports) | 640 × 640 WebP made from the master; this is what Firestore references |
 | Editor item image | Existing workflow: natural aspect ratio, longest side ≤ 800 px, WebP (target ≤ 150 KB) |
-| Cover image | Natural aspect ratio, longest side ≤ 1200 px, WebP (target ≤ 300 KB) |
+| Cover image (editor **and** scripted imports) | A separate class from item images: natural aspect ratio, longest side ≤ 1200 px, WebP (target ≤ 300 KB), no default upscaling. The 1024 px master and 640 px delivery conventions apply to scripted **item** images only, not to covers |
 | PNG masters | Archived locally (§5); uploaded to Storage only for an approved functional requirement |
 
 **Processing rules**
@@ -53,8 +53,9 @@
   - a follow-on set uses its series' cover (Fruit II uses Fruit I's exact cover URL and path).
   - No copy is uploaded.
 - **Reference-safe cleanup is required.** A shared image must not be deleted while any vocabulary set still references it.
-  - The editor's save (`js/vocabulary-image-save.js`) deletes a superseded managed image only when no published set references it.
-  - Any future cleanup tool must apply the same check across **all** sets, including other sets' covers.
+  - The editor's save (`js/vocabulary-image-save.js`) deletes a superseded managed image only when no **published set in the same project** references it. If that reference query fails, it keeps the image.
+  - It does **not** check unpublished or deleted records, or the other project. A cross-environment reference, such as Staging sets that point at a Production cover, is therefore not protected by it.
+  - Any future cleanup tool must check all sets in both projects, including unpublished and deleted records and other sets' covers.
 
 ## 5. Local asset archive (Decision 5)
 
@@ -68,6 +69,12 @@
   - Keep the owner's originals in place.
   - Record every archived file with its SHA-256 in the import folder's `archive-manifest.json`.
 - **Timing:** archive after successful Production publication.
+- **Archive status (1 Dec 2026), all complete:**
+  - Sports: 19 files.
+  - Colours I/II: 16 files.
+  - Fruit II: 10 files.
+  - Countries II/III: 34 files, completed 28 Nov 2026 and independently verified by Codex in Phase 4 (all present and SHA-256-matching their `archive-manifest.json`).
+  - No archive work is outstanding for these sets. Older Sports filenames are not renamed to the new convention.
 
 ## 6. Audio
 
