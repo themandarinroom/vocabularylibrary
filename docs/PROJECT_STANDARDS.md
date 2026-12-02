@@ -1,6 +1,10 @@
 # The Mandarin Room: Shared Development Standards v1.0
 
-**Status:** draft for review (Phase 3, 28 Nov 2026). Owner decisions approved 28 Nov 2026; Codex review (Phase 4) pending.
+**Status: Owner Accepted, 2 Dec 2026.**
+- Owner decisions approved 28 Nov 2026.
+- Codex Phase 4 review (30 Nov) found F1–F7. These were corrected in Phase 4B, and Codex's Phase 4C re-review (1 Dec) recommended ACCEPT.
+- Merged as vocabularylibrary `34b5aaa` (#10) and website `cd1c2ee` (#1).
+- This is the governing standard for all subsequent work by Claude and Codex. The acceptance record is in the Codex workspace, `outputs/shared-standards-phase-5/REPORT.md`.
 
 This is the shared standards hub for every agent (Claude Code, Codex) and person working on The Mandarin Room. It holds the rules that apply across repositories. Each detailed standard has exactly **one owner document**, listed in §10. Other files link there instead of repeating it.
 
@@ -241,7 +245,7 @@ Paths are on the owner's Mac. **Do not delete, reset, clean, stash, relocate or 
 
 ## 11. Open items carried forward
 
-- **Coordinated merge order for Shared Standards v1.0** (after owner acceptance):
+- **Coordinated merge order for Shared Standards v1.0:** completed on 2 Dec 2026 (#10 → `34b5aaa`, then #1 → `cd1c2ee`, both verified). The order was:
   1. Merge vocabularylibrary PR #10 (this hub). It publishes to Pages, so the merge needs owner approval.
   2. Verify the hub documents and their links on `main`.
   3. Merge website PR #1.
