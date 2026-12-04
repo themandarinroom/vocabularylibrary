@@ -85,6 +85,7 @@ Stop and ask the owner before:
 
 | Date | Commit (PR) | Change | Previous good |
 |---|---|---|---|
+| 2026-12-02 | `34b5aaa` (#10) | Shared Development Standards v1.0 (documentation only; Owner Accepted). Pages built `34b5aaa`; all 151 served application files byte-identical | `e589848` |
 | 2026-11-28 | `e589848` (#9) | Tarsia Puzzle v0.1 (Vocabulary Games). Record: Codex `outputs/tarsia-release/RELEASE-RECORD.md` | `4f78de6` |
 | 2026-11-28 | `4f78de6` (#8) | Build the Great Wall: Listening Break (shared `tools/bingo-board/listen-guard.mjs`, separate break per game). iPad 7 and 9 accepted | `71bc6a6` |
 | 2026-11-27 | `71bc6a6` (#7) | Bingo Solo: Great Wall-style selector, Line Bingo only, Listening Break. iPad 7 accepted 28 Nov | `dfcf342` |
