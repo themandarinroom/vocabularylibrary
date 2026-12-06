@@ -1,0 +1,17 @@
+{
+  "functions": [
+    {
+      "source": "functions-pinyin",
+      "codebase": "pinyin",
+      "ignore": ["node_modules", "test", ".git", "*.log"],
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run check", "npm --prefix \"$RESOURCE_DIR\" test"]
+    }
+  ],
+  "emulators": {
+    "auth": { "port": 9099 },
+    "functions": { "port": 5001 },
+    "firestore": { "port": 8095 },
+    "storage": { "port": 9195 },
+    "ui": { "enabled": false }
+  }
+}
