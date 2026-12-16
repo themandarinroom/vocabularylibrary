@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173f3a">
   <title>Student Vocabulary · The Mandarin Room</title>
   <link rel="icon" href="assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="css/styles.css?v=tool-header-1">
+  <link rel="stylesheet" href="css/styles.css?v=listening-break-1">
 </head>
 <body class="student-page">
   <header class="tmr-unified-header student-tool-header"><div class="tmr-brand"><a class="tmr-emblem-link" href="https://themandarinroom.au/" aria-label="The Mandarin Room home"><img class="tmr-emblem" src="assets/brand/emblem-header.png" width="56" height="53" alt=""></a><span class="tmr-brand-text"><a class="tmr-home-link" href="https://themandarinroom.au/">The Mandarin Room</a><a class="tmr-app-link" href="https://themandarinroom.au/#/vocabulary">Vocabulary Library</a></span></div></header>
@@ -21,12 +21,17 @@
             <span class="flashcard-inner"><span class="flashcard-face flashcard-front"><span id="student-content" class="student-content"></span><span class="tap-hint">Tap to reveal</span></span><span class="flashcard-face flashcard-back"><span id="student-english" class="student-english"></span><img id="student-image" alt="" hidden><span class="tap-hint">Tap to return</span></span></span>
           </button>
           <div class="student-audio audio-actions"><button id="ai-voice" class="button primary" type="button">▶ AI Voice</button><button id="teacher-voice" class="button primary" type="button" hidden disabled>▶ Teacher Voice</button></div>
+          <section id="listening-break" class="listening-break-panel" aria-labelledby="listening-break-title" hidden>
+            <div class="listening-break-copy"><h2 id="listening-break-title">Listening Break</h2><p>Take a short break from listening.</p><p class="listening-break-explore">You can still explore the vocabulary.</p></div>
+            <p class="listening-break-time" aria-hidden="true"><span id="listening-break-time">0:30</span></p>
+            <span class="listening-break-track" aria-hidden="true"><span id="listening-break-progress" class="listening-break-progress"></span></span>
+          </section>
           <p id="audio-status" class="audio-status" role="status"></p>
         </div>
         <button id="next" class="nav-button student-side-nav" type="button"><span>Next</span> →</button>
       </div>
     </div>
   </main>
-  <script type="module" src="js/student.js?v=long-chinese-fit-1"></script>
+  <script type="module" src="js/student.js?v=listening-break-1"></script>
 </body>
 </html>
