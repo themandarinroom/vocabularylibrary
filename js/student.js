@@ -1,6 +1,7 @@
 import { getSet, watchSet } from "./vocabulary-store.js?v=cloud-sync-1";
 import { canUseAiVoice, speakMandarin, playTeacherVoice } from "./audio.js";
 import { cacheSafeAudioUrl, watchTeacherVoice } from "./teacher-voice-cloud.js";
+import { createVocabularyListeningBreak, formatBreakTime } from "./vocabulary-listening-break.js?v=listening-break-1";
 
 const params = new URLSearchParams(location.search);
 let set = await getSet(params.get("set"));
@@ -20,6 +21,50 @@ if (!set) {
   currentIndex = Math.min(currentIndex, set.items.length - 1);
   $("#set-label").textContent = `${set.title} · ${set.chineseTitle}`;
   document.title = `${set.title} · Student Vocabulary`;
+  // Listening Break (js/vocabulary-listening-break.js): every Teacher Voice and AI Voice request passes
+  // through one guard. During a break only audio rests; cards, display modes and navigation keep working.
+  const playingTeacherAudio = new Set();
+  function stopVocabularyAudio() {
+    for (const audio of playingTeacherAudio) { try { audio.pause(); } catch {} audio.onplay = audio.onended = audio.onerror = null; }
+    playingTeacherAudio.clear();
+    if (canUseAiVoice()) window.speechSynthesis.cancel();
+    audioStatusVersion += 1;   // late callbacks of the stopped audio must not write a status
+  }
+  let breakShown = false;
+  function applyBreakUi({ active, remainingMs, fraction }) {
+    const panel = $("#listening-break");
+    if (active) {
+      $("#listening-break-time").textContent = formatBreakTime(remainingMs);
+      $("#listening-break-progress").style.transform = `scaleX(${Math.max(0, Math.min(1, fraction)).toFixed(4)})`;
+    }
+    if (active === breakShown && panel.hidden === !active) { markAudioButtons(); return; }
+    breakShown = active;
+    panel.hidden = !active;
+    $(".student-card-column").classList.toggle("on-listening-break", active);
+    // #audio-status (role="status") is visually hidden during a break; it tells screen readers once.
+    $("#audio-status").textContent = active ? "Listening Break. Audio will return automatically. You can still explore the vocabulary." : "Audio is available again.";
+    markAudioButtons();
+  }
+  function markAudioButtons() {
+    const resting = breakShown;
+    $(".student-audio").classList.toggle("audio-resting", resting);
+    const ai = $("#ai-voice"), teacher = $("#teacher-voice");
+    if (resting) { ai.setAttribute("aria-disabled", "true"); teacher.setAttribute("aria-disabled", "true"); }
+    else { ai.removeAttribute("aria-disabled"); teacher.setAttribute("aria-disabled", String(!teacherVoiceUrl)); }
+    for (const button of [ai, teacher]) {
+      if (resting) { button.setAttribute("aria-describedby", "listening-break-title"); button.title = "Audio is resting during the Listening Break"; }
+      else { button.removeAttribute("aria-describedby"); button.removeAttribute("title"); }
+    }
+  }
+  // A blocked tap (including the one that starts a break) brings the panel into view when it is below the
+  // fold (iPad landscape, phones): the smallest scroll, no overlay, nothing pinned over the card.
+  function revealBreakPanel() {
+    const panel = $("#listening-break");
+    if (panel.hidden) return;
+    const box = panel.getBoundingClientRect();
+    if (box.bottom > window.innerHeight || box.top < 0) panel.scrollIntoView({ block: "nearest" });
+  }
+  const listeningBreak = createVocabularyListeningBreak({ stopAudio: stopVocabularyAudio, onChange: applyBreakUi });
   function setTeacherVoiceAvailability(url) {
     teacherVoiceUrl = typeof url === "string" ? url.trim() : "";
     const button = $("#teacher-voice");
@@ -27,6 +72,7 @@ if (!set) {
     button.hidden = !available;
     button.disabled = !available;
     button.setAttribute("aria-disabled", String(!available));
+    markAudioButtons();
   }
   function renderLanguage(item) {
     const content = $("#student-content");
@@ -67,26 +113,36 @@ if (!set) {
   $("#hide-pinyin").onclick = () => { showPinyin = false; localStorage.setItem("mandarin-room-show-pinyin", "false"); render(); };
   $("#previous").onclick = () => navigate(-1); $("#next").onclick = () => navigate(1);
   $("#ai-voice").onclick = () => {
+    if (!listeningBreak.request()) { revealBreakPanel(); return; }
     const version = ++audioStatusVersion;
     $("#audio-status").textContent = "";
     speakMandarin(set.items[currentIndex].chinese, {
-      onStart: () => { if (version === audioStatusVersion) $("#audio-status").textContent = "Playing AI Voice..."; },
+      onStart: () => { if (listeningBreak.active()) { stopVocabularyAudio(); return; } if (version === audioStatusVersion) $("#audio-status").textContent = "Playing AI Voice..."; },
       onEnd: () => { if (version === audioStatusVersion) $("#audio-status").textContent = ""; },
       onUnavailable: () => { if (version === audioStatusVersion) $("#audio-status").textContent = "AI Voice is not supported on this device."; },
       onError: () => { if (version === audioStatusVersion) $("#audio-status").textContent = "AI Voice could not play."; }
     });
   };
   $("#teacher-voice").onclick = () => {
+    if (!teacherVoiceUrl) return;
+    if (!listeningBreak.request()) { revealBreakPanel(); return; }
     const version = ++audioStatusVersion;
     $("#audio-status").textContent = "";
-    playTeacherVoice(teacherVoiceUrl, {
-      onStart: () => { if (version === audioStatusVersion) $("#audio-status").textContent = "Playing Teacher Voice..."; },
-      onEnd: () => { if (version === audioStatusVersion) $("#audio-status").textContent = ""; },
-      onError: () => { if (version === audioStatusVersion) $("#audio-status").textContent = "Teacher Voice could not be loaded."; }
+    let audio = null;
+    const done = () => { if (audio) playingTeacherAudio.delete(audio); };
+    audio = playTeacherVoice(teacherVoiceUrl, {
+      onStart: () => { if (listeningBreak.active()) { stopVocabularyAudio(); return; } if (version === audioStatusVersion) $("#audio-status").textContent = "Playing Teacher Voice..."; },
+      onEnd: () => { done(); if (version === audioStatusVersion) $("#audio-status").textContent = ""; },
+      onError: () => { done(); if (version === audioStatusVersion) $("#audio-status").textContent = "Teacher Voice could not be loaded."; }
     });
+    if (audio) playingTeacherAudio.add(audio);
   };
   document.addEventListener("keydown", (event) => { if (event.key === "ArrowLeft") navigate(-1); if (event.key === "ArrowRight") navigate(1); if (event.key === " " || event.key === "Enter") { if (event.target === document.body) { event.preventDefault(); $("#flashcard").click(); } } });
   render();
+  listeningBreak.sync();   // a break stored before a refresh, or by another set, continues here
+  window.addEventListener("pageshow", () => listeningBreak.sync());
+  window.addEventListener("storage", (event) => { if (event.key === listeningBreak.config.STORAGE_KEY) listeningBreak.sync(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) listeningBreak.sync(); });
   watchSet(set.id, (cloudSet) => { if (!cloudSet) { location.href = "./"; return; } set = cloudSet; currentIndex = Math.min(currentIndex, set.items.length - 1); $("#set-label").textContent = `${set.title} · ${set.chineseTitle}`; render(); }, (error) => console.error("[Vocabulary Cloud Sync]", error)).then((unsubscribe) => { unsubscribeSet = unsubscribe; }).catch((error) => console.error("[Vocabulary Cloud Sync]", error));
   window.addEventListener("beforeunload", () => { unsubscribeTeacherVoice?.(); unsubscribeSet?.(); });
 }
