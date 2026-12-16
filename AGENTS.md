@@ -85,6 +85,7 @@ Stop and ask the owner before:
 
 | Date | Commit (PR) | Change | Previous good |
 |---|---|---|---|
+| 2026-12-16 | `1c25216` (#13) | Vocabulary Browser (Student View): Listening Break v0.1 (8 requests in 2 s → 30 s, non-blocking panel; shared `tools/bingo-board/listen-guard.mjs` unchanged, own key `tmr-vocabulary-browser-listen-break-until`). MacBook Chrome and Safari accepted; iPad 7 and 9 deferred. Pages built `1c25216`; all 133 served application files byte-identical | `980485b` |
 | 2026-12-02 | `34b5aaa` (#10) | Shared Development Standards v1.0 (documentation only; Owner Accepted). Pages built `34b5aaa`; all 151 served application files byte-identical | `e589848` |
 | 2026-11-28 | `e589848` (#9) | Tarsia Puzzle v0.1 (Vocabulary Games). Record: Codex `outputs/tarsia-release/RELEASE-RECORD.md` | `4f78de6` |
 | 2026-11-28 | `4f78de6` (#8) | Build the Great Wall: Listening Break (shared `tools/bingo-board/listen-guard.mjs`, separate break per game). iPad 7 and 9 accepted | `71bc6a6` |
@@ -101,7 +102,7 @@ Stop and ask the owner before:
 | 2026-11-18 | `04d9a15` | Local image upload for covers and item images | `71de5b0` |
 | 2026-11-15 | `71de5b0` (#4) | Bingo Solo v0.1.0 | `5cfd0fc` |
 
-Detailed release records for these are in the Codex workspace `outputs/` (`bingo-solo-release-*`, `tarsia-release`, `vocab-image-upload`) and `work/great-wall-listen-guard/RELEASE-RECORD.md`.
+Detailed release records for these are in the Codex workspace `outputs/` (`bingo-solo-release-*`, `tarsia-release`, `vocab-image-upload`), `work/great-wall-listen-guard/RELEASE-RECORD.md` and `work/vocabulary-listening-break/RELEASE-RECORD.md`.
 
 ## 8. Vocabulary sets and topics
 
