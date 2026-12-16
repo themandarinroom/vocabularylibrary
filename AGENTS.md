@@ -106,6 +106,7 @@ Detailed release records for these are in the Codex workspace `outputs/` (`bingo
 ## 8. Vocabulary sets and topics
 
 - Follow `docs/VOCABULARY_SET_CREATION.md`. Topics are required.
+- English authoring, imports and audits follow §9: dictionary-style words/ordinary phrases; sentence case and appropriate terminal punctuation for complete sentences, classroom imperatives, greetings and standalone communicative expressions. Resolve ambiguous cases with the owner; never apply blanket punctuation rewriting.
 - Use the 13 canonical topic IDs in `js/topic-taxonomy.js`. A set has `topicIds` (one or more) plus the legacy mirror `topicId = topicIds[0]`.
   - **Do not remove `topicId`.** Its deprecation plan is in `docs/TOPICS.md` and needs separate approval.
 - Build the topic fields with `topicFieldsFor()` (`scripts/vocabulary-import/topic-fields.mjs`) and run `node scripts/vocabulary-import/check-set.mjs <set.json> --project <project>` before any write.

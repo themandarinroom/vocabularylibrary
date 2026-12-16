@@ -1,6 +1,6 @@
 # Vocabulary content, data and import standard
 
-**Owner document** for the vocabulary data model, stable IDs, pinyin, English capitalisation and the import workflow. It is part of the Shared Development Standards v1.0 (`docs/PROJECT_STANDARDS.md`). Images, covers and audio are covered in `docs/ASSETS.md`; topics schema and history in `docs/TOPICS.md`.
+**Owner document** for the vocabulary data model, stable IDs, pinyin, English capitalisation and punctuation, and the import workflow. It is part of the Shared Development Standards v1.0 (`docs/PROJECT_STANDARDS.md`). Images, covers and audio are covered in `docs/ASSETS.md`; topics schema and history in `docs/TOPICS.md`.
 
 These rules apply to every new vocabulary set and every content change, whoever or whatever makes it: a teacher in the editor, Claude, Codex, a script, an import or a batch operation. **Topic is a required field.**
 
@@ -13,7 +13,7 @@ Contents:
 6. Import and publication workflow
 7. Data model and stable IDs
 8. Pinyin standard
-9. English standard (capitalisation)
+9. English standard (capitalisation and punctuation)
 10. Future maintained import tool
 
 ## 1. Task metadata
@@ -247,22 +247,46 @@ Student-facing vocabulary pinyin uses:
   - The import scripts used so far (`^[a-z ]+$` or `^[a-z]+( [a-z]+)*$`) reject it.
   - Fixing them is a future implementation task (`docs/PROJECT_STANDARDS.md` §11). No validator was changed in Phase 3.
 
-## 9. English standard (capitalisation)
+## 9. English standard (capitalisation and punctuation)
 
-Approved by the owner and applied to existing content on 28 Nov 2026. Source: `The Mandarin Room/audit-reports/english-capitalisation-2026-11-27/` (audit report and `implementation-2026-11-28/`).
+**Owner-approved revision, 16 December 2026.** This supersedes the 28 November 2026 English formatting convention wherever it conflicts. It applies to authoring, manual editor changes, imports, batch corrections and audits. It does not authorise an automatic formatter in the editor or import pipeline.
 
-- **Spelling:** use Australian English.
-- **Lowercase:** common nouns, verbs, adjectives, adverbs and ordinary vocabulary phrases.
-- **Preserve capitals for:** proper nouns, geographical names, nationalities, languages, proper adjectives, days, months, recognised festivals, acronyms and official names.
-- **Sentences:** complete sentences and questions use standard sentence capitalisation and punctuation.
-- **I:** preserve the pronoun I and its contractions.
-- **Examples, lowercase:** snake; snow leopard; Tibetan antelope; red-crowned crane; play basketball; happy; summer; doughnut; ninja course; art room.
-- **Examples, preserved:** Australia; Melbourne; Australian; Mandarin (the language); January; Monday; AFL; Chinese New Year; I'm so-so; Great!; How is it?
-- **Context decides.** In Fruit, *mandarin* is the fruit and stays lowercase.
-- **No blanket rules:** do not apply title case or blanket lowercase. Review each translation in its Chinese and set context.
-- **Escalate** ambiguous names, sentence fragments, alternative translations and official-name conventions to the teacher.
-- **Keep changes separate:** report spelling or meaning concerns separately. Do not bundle them into a case correction.
-- **Machine suggestions get the same review:** AI suggestions, local dictionaries and generated import files.
+**Principle:** individual words and ordinary phrases use dictionary-style formatting. Complete sentences and standalone communicative expressions use sentence-style formatting with appropriate punctuation. Imperatives are complete sentences even when the subject is omitted.
+
+| Category | Standard | Example |
+|---|---|---|
+| Common nouns | Lowercase, no terminal punctuation | pencil |
+| Verbs | Lowercase, no terminal punctuation | eat |
+| Adjectives | Lowercase, no terminal punctuation | happy |
+| Adverbs | Lowercase, no terminal punctuation | quickly |
+| Ordinary phrases | Lowercase, no terminal punctuation | hot air balloon |
+| Proper nouns | Standard capitalisation | New South Wales |
+| Months and weekdays | Standard capitalisation | January; Monday |
+| Greetings | Sentence case with punctuation | Good morning. |
+| Polite expressions | Sentence case with punctuation | Thank you. |
+| Imperative sentences | Sentence case with punctuation | Sit down. |
+| Declarative sentences | Sentence case with punctuation | I understand. |
+| Interrogative sentences | Sentence case with a question mark | May I come in? |
+| Standalone communicative responses | Sentence case with appropriate punctuation | Yes, you may. |
+| Vocabulary set titles | No terminal punctuation | Classroom Routines I |
+
+- **Australian English:** preserve Australian spelling and usage.
+- **Full stops are the default** for neutral statements, greetings and classroom instructions. Preserve question marks for questions and exclamation marks appropriate to communicative meaning (for example, `Great!`).
+- **Context decides:** `write` as an isolated verb has no full stop; `Write.` as a classroom instruction does. The stored item `type` alone is not enough to decide grammar or communicative function.
+- Preserve necessary internal punctuation, including commas and apostrophes. Preserve the pronoun `I` and its contractions.
+- Preserve standard capitals for proper nouns, geographical names, nationalities, languages, proper adjectives, days, months, recognised festivals, acronyms and official names. Examples: `Tibetan antelope`, `Chinese calligraphy brush`, `playing Australian rules football`, `watch TV`. In Fruit, `mandarin` means the fruit and stays lowercase.
+- **No blanket rewriting:** do not mechanically append full stops, lowercase all text or apply title case. Review the Chinese, stored English and teaching context of each entry.
+- **Owner review:** ambiguous grammatical classifications, annotated alternatives, sentence fragments, translation/spelling concerns and unexpected data discrepancies must be referred to the owner. Formatting work does not authorise a translation change. Preserve the original value pending that decision.
+- **Identity and scope:** formatting changes never regenerate IDs (§7). Correcting item English does not authorise changing set titles or any other fields; record out-of-scope title violations separately.
+
+### 9.1 Authoring, import and audit checklist
+
+1. Inspect the actual stored/source values and classify each entry in its teaching context; include unpublished sets in a full audit.
+2. Use this section for content authoring and imports (§3 and §6). Machine suggestions receive the same review as manually entered content. Do not infer terminal punctuation from the poster or `type` field alone.
+3. For remediation, record an exact environment-specific manifest: set ID/title, year, item ID, Chinese, old English, proposed English, reason and deterministic/manual classification. Identify pre-existing environment differences separately; do not synchronise whole environments.
+4. Back up affected documents and generate a dry run. Check exact current values, use update-time preconditions and narrowly scoped field masks (§6.1). Firestore arrays require an `items` mask: preserve every non-English item value and prove that by full readback. Do not change audit metadata unless explicitly in scope.
+5. Verify both environments after correction: counts, all IDs, order, Chinese, pinyin, images, covers, audio, years, topics and publication states stay unchanged. Teacher Voice documents stay unchanged. Rerun the reviewed dry run; it must propose no further deterministic corrections. Record manual decisions separately.
+6. Run relevant repository tests and inspect representative student-facing English on the live website. Report implemented corrections, pending owner decisions and unverified requirements separately.
 
 ## 10. Future maintained import tool (not built)
 

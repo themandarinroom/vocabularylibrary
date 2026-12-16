@@ -38,7 +38,7 @@ This is the shared standards hub for every agent (Claude Code, Codex) and person
 3. Reuse existing components, scripts and data models. Do not introduce competing implementations.
 4. Do not silently change an approved convention. A new convention used in one task is a **proposal, not a precedent**. Report it and get approval before it becomes standard, then record it in its owner document (§10).
 5. Get approval before deviating from an established standard. Record every deviation in the task report.
-6. Preserve existing vocabulary, assets, Teacher Voice recordings and stable IDs.
+6. Preserve existing vocabulary, assets, Teacher Voice recordings and stable IDs. English content authoring and audits follow the context-based capitalisation and punctuation standard in `docs/VOCABULARY_SET_CREATION.md` §9 (owner revision, 16 Dec 2026).
 7. Respect environment boundaries and deployment authorisation (§4, §5).
 8. Document verification, limitations and unresolved issues clearly (§7).
 9. Leave work so that the other agent can continue it: branch, commit, report and evidence paths named.
@@ -235,7 +235,7 @@ Paths are on the owner's Mac. **Do not delete, reset, clean, stash, relocate or 
 |---|---|
 | Principles, collaboration, environments, approvals, reporting, workspace | This file |
 | Repository protocol, tests, release and rollback, release history | `AGENTS.md` (each repository) |
-| Vocabulary data model, IDs, pinyin, English capitalisation, import workflow, future import tool | `docs/VOCABULARY_SET_CREATION.md` |
+| Vocabulary data model, IDs, pinyin, English capitalisation and punctuation, import workflow, future import tool | `docs/VOCABULARY_SET_CREATION.md` |
 | Images, covers, Storage paths, AI and Teacher Voice, local archive | `docs/ASSETS.md` |
 | Topics taxonomy, schema, legacy `topicId` plan | `docs/TOPICS.md` |
 | Tool header (Vocabulary Library apps) | `HEADER-STANDARD-v1.0.txt` |
