@@ -2,7 +2,7 @@
 // answer checking (Phase D) and review (Phase E) add their own actions to the same object.
 // No student name or class is ever stored here.
 import { deadlineFrom } from './clock.mjs';
-import { getMode } from './modes.mjs';
+import { getMode, WRITE_SECONDS } from './modes.mjs';
 
 export const SESSION_VERSION = 1;
 export const END_REASONS = Object.freeze(['mastered', 'finished-early', 'deadline']);
@@ -12,6 +12,7 @@ export const END_REASONS = Object.freeze(['mastered', 'finished-early', 'deadlin
  */
 export function createSession({ config, order, seed, now, id, limitMs }) {
   if (!getMode(config?.modeId)) throw new Error('A dictation session needs a known mode.');
+  if (!WRITE_SECONDS.includes(config.writeSeconds)) throw new Error('A dictation session needs an offered writing time.');
   if (!Array.isArray(order) || !order.length || new Set(order).size !== order.length) throw new Error('A dictation session needs at least one word, each once.');
   const items = Object.fromEntries(order.map((key, i) => [key, { order: i + 1, dictated: false, initial: { status: 'unassessed', parts: {} }, review: [] }]));
   return Object.freeze({

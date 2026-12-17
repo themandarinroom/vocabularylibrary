@@ -1,13 +1,13 @@
 // Dictation v0.1 setup (Phase B): pure, DOM-free. Year filter, one or two vocabulary sets, mode and writing time.
 // Browsing and setup are not timed; the 15-minute session starts only at Start Dictation (Phase C).
-import { MODES, MODE_ORDER, DEFAULT_MODE, WRITE_SECONDS, DEFAULT_WRITE_SECONDS, MAX_SETS, SESSION_MS } from './modes.mjs';
+import { MODES, MODE_ORDER, DEFAULT_MODE, validWriteSeconds, MAX_SETS, SESSION_MS } from './modes.mjs';
 import { buildPool } from './pool.mjs';
 
 export const YEAR_LEVELS = Object.freeze([0, 1, 2, 3, 4, 5, 6]);
 export const yearName = y => y === 0 ? 'Prep' : Number.isInteger(y) ? `Year ${y}` : 'All years';
 
 // Rough time per word, for the setup estimate only: three playbacks with short gaps (≈ 7 s) plus writing time.
-export const PLAYBACK_ESTIMATE_S = 7;
+export const PLAYBACK_ESTIMATE_S = 9; // three readings (the slow one at 0.5×), gaps and the change of word
 
 export function normaliseSelection(sets, selection = {}) {
   const ids = new Set(sets.map(s => s.id));
@@ -16,7 +16,7 @@ export function normaliseSelection(sets, selection = {}) {
     years: years.length === YEAR_LEVELS.length ? [] : years, // every year ticked = no filter
     setIds: [...new Set((selection.setIds || []).filter(id => ids.has(id)))].slice(0, MAX_SETS),
     modeId: MODES[selection.modeId] ? selection.modeId : DEFAULT_MODE,
-    writeSeconds: WRITE_SECONDS.includes(Number(selection.writeSeconds)) ? Number(selection.writeSeconds) : DEFAULT_WRITE_SECONDS
+    writeSeconds: validWriteSeconds(selection.writeSeconds)
   };
 }
 
@@ -71,7 +71,7 @@ export function setupView(sets, rawSelection) {
   };
 }
 
-// Shareable setup URL: ?set=a,b&mode=zh-pinyin&write=10&years=3,4 (the `set` parameter matches the other tools).
+// Shareable setup URL: ?set=a,b&mode=zh-pinyin&write=15&years=3,4 (the `set` parameter matches the other tools).
 export function selectionFromParams(params) {
   const list = key => (params.get(key) || '').split(',').map(s => s.trim()).filter(Boolean);
   return { setIds: list('set'), modeId: params.get('mode') || undefined, writeSeconds: params.get('write') || undefined, years: list('years').map(Number) };

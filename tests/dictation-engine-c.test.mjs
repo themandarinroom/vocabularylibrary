@@ -147,7 +147,7 @@ test('global clock: absolute deadline, never extended; monotonic reading guards 
   assert.equal(timeSpentMs(clock, clock.deadlineAt + 99999), SESSION_MS);
 });
 
-const config = { setIds: ['a'], modeId: 'zh-pinyin', writeSeconds: 10 };
+const config = { setIds: ['a'], modeId: 'zh-pinyin', writeSeconds: 15 };
 test('session record: dictated words, the first ending wins, the deadline is never later than the clock', () => {
   let s = createSession({ config, order: ['k1', 'k2', 'k3'], seed: 7, now: 5000 });
   assert.equal(s.clock.deadlineAt, 5000 + SESSION_MS); assert.equal(s.phase, 'dictating');
@@ -165,6 +165,7 @@ test('session record: dictated words, the first ending wins, the deadline is nev
   const done = reduce(s, { type: 'dictationDone' }); assert.equal(done.phase, 'reveal-ready');
   assert.throws(() => createSession({ config, order: [], seed: 1, now: 0 }));
   assert.throws(() => createSession({ config: { ...config, modeId: 'x' }, order: ['k'], seed: 1, now: 0 }));
+  assert.throws(() => createSession({ config: { ...config, writeSeconds: 5 }, order: ['k'], seed: 1, now: 0 }), /writing time/);
   assert.throws(() => reduce(s, { type: 'cheat' }));
 });
 
@@ -182,19 +183,24 @@ test('refresh persistence: sessionStorage only, no names, never a longer session
   assert.equal(loadSession(storage, { now: s.clock.deadlineAt + 2 * 3600 * 1000 }), null);
   store.set(SESSION_KEY, '{not json'); assert.equal(loadSession(storage, { now: 0 }), null);
   saveSession(s, storage); clearSession(storage); assert.equal(store.size, 0);
+  // A session saved before 17 Dec with writeSeconds 5 is kept (same words, cursor and deadline) at the default 15 s.
+  saveSession({ ...s, config: { ...s.config, writeSeconds: 5 } }, storage);
+  const old = loadSession(storage, { now: 2000 });
+  assert.equal(old.config.writeSeconds, 15); assert.equal(old.clock.deadlineAt, s.clock.deadlineAt); assert.deepEqual(old.order, ['k1']);
+  assert.equal(JSON.parse(store.get(SESSION_KEY)).config.writeSeconds, 15, 'the corrected value is saved back');
 });
 
-test('voices: Australian English preferred, novelty voices excluded; slow is 0.75× for both voices', () => {
+test('voices: Australian English preferred, novelty voices excluded; slow is 0.5× for every voice', () => {
   const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
   assert.equal(chooseEnglishVoice([v('Samantha', 'en-US'), v('Daniel', 'en-GB'), v('Karen', 'en-AU')]).name, 'Karen');
   assert.equal(chooseEnglishVoice([v('Samantha', 'en-US'), v('Daniel', 'en-GB')]).name, 'Daniel');
   assert.equal(chooseEnglishVoice([v('Eddy', 'en-AU'), v('Samantha', 'en-US')]).name, 'Samantha', 'novelty voice skipped');
   assert.equal(chooseEnglishVoice([v('Zarvox', 'en-US')]), null);
   assert.equal(chooseEnglishVoice([v('Google UK English Female', 'en_GB', false)]).name, 'Google UK English Female');
-  assert.equal(SLOW_FACTOR, 0.75);
-  assert.equal(teacherRate('normal'), 1); assert.equal(teacherRate('slow'), 0.75);
-  assert.equal(speechRate('zh', 'normal'), 0.82); assert.equal(speechRate('zh', 'slow'), 0.615);
-  assert.equal(speechRate('en', 'slow'), 0.712);
+  assert.equal(SLOW_FACTOR, 0.5);
+  assert.equal(teacherRate('normal'), 1); assert.equal(teacherRate('slow'), 0.5);
+  assert.equal(speechRate('zh', 'normal'), 0.82); assert.equal(speechRate('zh', 'slow'), 0.41);
+  assert.equal(speechRate('en', 'normal'), 0.95); assert.equal(speechRate('en', 'slow'), 0.475);
   assert.match(silentWavUrl(), /^data:audio\/wav;base64,UklGR/);
 });
 

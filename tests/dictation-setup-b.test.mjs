@@ -28,7 +28,7 @@ test('exactly the five Owner-confirmed modes, in order, with their answer parts'
     [[1, 'zh', 'pinyin'], [2, 'zh', 'english'], [3, 'zh', 'pinyin+english'], [4, 'en', 'pinyin'], [5, 'en', 'hanzi']]);
   for (const id of MODE_ORDER) { assert(Object.isFrozen(MODES[id])); assert(MODES[id].learningIntention && MODES[id].successCriteria); }
   assert.equal(DEFAULT_MODE, 'zh-pinyin');
-  assert.deepEqual(WRITE_SECONDS, [5, 10, 15]); assert.equal(DEFAULT_WRITE_SECONDS, 10);
+  assert.deepEqual(WRITE_SECONDS, [10, 15, 20]); assert.equal(DEFAULT_WRITE_SECONDS, 15);
   assert.equal(MAX_SETS, 2); assert.equal(SESSION_MS, 900000);
 });
 
@@ -112,7 +112,7 @@ test('setup: year filter (OR), at most two sets, mode and writing time', () => {
   assert.deepEqual(filterSets(sets, [0, 5]).map(s => s.id), ['prep-people', 'year5-countries']);
   assert.equal(filterSets(sets, []).length, 4);
   let sel = normaliseSelection(sets, {});
-  assert.deepEqual(sel, { years: [], setIds: [], modeId: 'zh-pinyin', writeSeconds: 10 });
+  assert.deepEqual(sel, { years: [], setIds: [], modeId: 'zh-pinyin', writeSeconds: 15 });
   sel = toggleYear(sel, 3); sel = toggleYear(sel, 5); assert.deepEqual(sel.years, [3, 5]);
   sel = toggleYear(sel, 'all'); assert.deepEqual(sel.years, []);
   for (const y of YEAR_LEVELS) sel = toggleYear(sel, y);
@@ -123,7 +123,10 @@ test('setup: year filter (OR), at most two sets, mode and writing time', () => {
   assert.deepEqual(third.selection.setIds, ['year3-numbers', 'year5-countries'], 'nothing is unticked for the student');
   assert.deepEqual(toggleSet(r.selection, 'year3-numbers').selection.setIds, ['year5-countries']);
   assert.deepEqual(normaliseSelection(sets, { setIds: ['a', 'year3-numbers', 'year3-numbers', 'prep-people', 'year5-countries'], modeId: 'x', writeSeconds: 7 }),
-    { years: [], setIds: ['year3-numbers', 'prep-people'], modeId: 'zh-pinyin', writeSeconds: 10 });
+    { years: [], setIds: ['year3-numbers', 'prep-people'], modeId: 'zh-pinyin', writeSeconds: 15 });
+  // obsolete writing times from before 17 Dec (5 s) fall back to the default; offered ones are kept
+  for (const [given, kept] of [[5, 15], ['5', 15], [10, 10], ['20', 20], [25, 15], [undefined, 15], ['abc', 15]])
+    assert.equal(normaliseSelection(sets, { writeSeconds: given }).writeSeconds, kept, String(given));
 });
 
 test('setup view: readiness, counts per mode, estimate and the start payload', () => {
@@ -142,8 +145,8 @@ test('setup view: readiness, counts per mode, estimate and the start payload', (
 });
 
 test('setup URL round trip', () => {
-  const sel = { setIds: ['a', 'b'], modeId: 'en-hanzi', writeSeconds: 5, years: [0, 6] };
-  assert.equal(String(selectionToParams(sel)), 'set=a%2Cb&mode=en-hanzi&write=5&years=0%2C6');
+  const sel = { setIds: ['a', 'b'], modeId: 'en-hanzi', writeSeconds: 20, years: [0, 6] };
+  assert.equal(String(selectionToParams(sel)), 'set=a%2Cb&mode=en-hanzi&write=20&years=0%2C6');
   const back = selectionFromParams(selectionToParams(sel));
   assert.deepEqual({ ...back, writeSeconds: Number(back.writeSeconds) }, sel);
 });

@@ -35,8 +35,11 @@ export const DEFAULT_MODE = 'zh-pinyin';
 export const LEARNING_TEXT_STATUS = 'draft';
 
 // Writing time after the third playback (Owner brief §5): 5, 10 (default) or 15 seconds.
-export const WRITE_SECONDS = Object.freeze([5, 10, 15]);
-export const DEFAULT_WRITE_SECONDS = 10;
+// Owner, 17 Dec: 10 / 15 (default) / 20 seconds (was 5 / 10 / 15). Any other value, e.g. an old link's write=5,
+// falls back to the default.
+export const WRITE_SECONDS = Object.freeze([10, 15, 20]);
+export const DEFAULT_WRITE_SECONDS = 15;
+export const validWriteSeconds = value => WRITE_SECONDS.includes(Number(value)) ? Number(value) : DEFAULT_WRITE_SECONDS;
 // Students may choose one or two published vocabulary sets (Owner brief §3).
 export const MAX_SETS = 2;
 // Hard upper limit of the active session (Owner brief §6). Used by Phase C; listed here for the setup estimate.

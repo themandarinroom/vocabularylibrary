@@ -18,8 +18,9 @@ export function chooseEnglishVoice(voices) {
   return null;
 }
 
-// Speeds (Owner brief §5): normal, then about 0.75× for the slow repetition. Speech-synthesis rate changes speed, not pitch.
-export const SLOW_FACTOR = 0.75;
+// Speeds: normal, then 0.5× for the slow repetition (Owner, 17 Dec; was 0.75×), for every voice.
+// Speech-synthesis rate changes speed, not pitch; Teacher Voice keeps pitch with preservesPitch.
+export const SLOW_FACTOR = 0.5;
 export const BASE_RATE = Object.freeze({ zh: 0.82, en: 0.95 }); // zh matches the shared speakMandarin
 export const speechRate = (lang, speed) => +(BASE_RATE[lang] * (speed === 'slow' ? SLOW_FACTOR : 1)).toFixed(3);
 export const teacherRate = speed => speed === 'slow' ? SLOW_FACTOR : 1;
