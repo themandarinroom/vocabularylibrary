@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-b1">
+  <link rel="stylesheet" href="./styles.css?v=dictation-c1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -99,15 +99,74 @@
       <div class="browse-foot"><button id="browse-done" type="button" class="primary-button">I’m ready · back to setup</button></div>
     </section>
 
-    <section id="phase-preview" class="setup-screen" aria-labelledby="preview-title" hidden>
-      <div class="panel"><div class="panel-body">
-        <h1 id="preview-title" tabindex="-1">Your dictation is ready</h1>
-        <p id="preview-summary"></p>
-        <p class="notice">Development preview (Phase B): playback, the 15-minute timer and checking answers are built in Phase C and D. Nothing has started and no time has been used.</p>
-        <button id="preview-back" type="button" class="secondary-button">← Back to setup</button>
+    <section id="resume-screen" class="setup-screen" aria-labelledby="resume-title" hidden>
+      <div class="panel center-panel"><div class="panel-body">
+        <h1 id="resume-title" tabindex="-1">Welcome back</h1>
+        <p id="resume-summary"></p>
+        <p class="help">Your session time kept running while the page was away. The current word starts again from its first reading.</p>
+        <button id="resume-continue" type="button" class="primary-button">Continue listening</button>
+        <button id="resume-new" type="button" class="text-button">Start a new dictation instead</button>
       </div></div>
     </section>
+
+    <section id="dictation" class="dictation-screen" aria-labelledby="dictation-title" hidden>
+      <h1 id="dictation-title" class="sr-only" tabindex="-1">Dictation</h1>
+      <div class="session-bar">
+        <span id="session-time" class="session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span id="session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span id="word-progress" class="word-progress">Word 1 of 1</span>
+        <button id="finish-early" type="button" class="text-button">Finish early</button>
+      </div>
+      <p id="time-warning" class="notice warning time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+
+      <div class="dictation-stage">
+        <p class="word-number-label">Word</p>
+        <p id="word-number" class="word-number" aria-live="polite">1</p>
+        <ol id="reps" class="reps" aria-label="Readings of this word">
+          <li data-rep="0"><span class="rep-dot" aria-hidden="true"></span>Normal</li>
+          <li data-rep="1"><span class="rep-dot" aria-hidden="true"></span>Slow</li>
+          <li data-rep="2"><span class="rep-dot" aria-hidden="true"></span>Normal</li>
+        </ol>
+        <div id="listening-visual" class="listening-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div id="write-visual" class="write-visual" hidden>
+          <div id="countdown" class="countdown" role="timer" aria-label="Writing time left"><span id="countdown-text">10</span></div>
+        </div>
+        <p id="step-text" class="step-text" role="status">Listen…</p>
+        <div id="trouble" class="trouble" hidden>
+          <p id="trouble-text" class="notice warning"></p>
+          <button id="trouble-retry" type="button" class="primary-button">Try again</button>
+        </div>
+        <button id="tap-continue" type="button" class="primary-button tap-continue" hidden>Tap to continue listening</button>
+      </div>
+
+      <div class="dictation-controls">
+        <button id="pause" type="button" class="secondary-button">Pause</button>
+        <button id="next" type="button" class="secondary-button">Next word →</button>
+      </div>
+      <p class="help center">Write each answer on your paper or whiteboard. Answers are shown only after the last word.</p>
+    </section>
+
+    <section id="finished" class="setup-screen" aria-labelledby="finished-title" hidden>
+      <div class="panel center-panel"><div class="panel-body">
+        <h1 id="finished-title" tabindex="-1"></h1>
+        <p id="finished-summary"></p>
+        <p id="finished-next" class="notice"></p>
+        <button id="show-answers" type="button" class="primary-button" hidden>Show Answers</button>
+        <button id="make-summary" type="button" class="primary-button" hidden>Make my Learning Summary</button>
+        <p id="phase-note" class="help" hidden></p>
+        <button id="finished-new" type="button" class="text-button">Start a new dictation</button>
+      </div></div>
+    </section>
+
+    <div id="confirm-finish" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+      <div class="confirm-card">
+        <h2 id="confirm-title">Finish now?</h2>
+        <p>Your session ends now and you can make your Learning Summary. Words you have not checked are not marked wrong: they are shown as not assessed.</p>
+        <div class="confirm-actions"><button id="confirm-yes" type="button" class="primary-button">Yes, finish now</button><button id="confirm-no" type="button" class="secondary-button">Keep going</button></div>
+      </div>
+    </div>
+
+    <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-b1"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-c1"></script>
 </body>
 </html>

@@ -7,9 +7,18 @@ import { createAudioPlayer } from '../listening-core/audio-player.mjs';
 import { canUseAiVoice, speakMandarin, playTeacherVoice } from '../listening-core/shared/js/audio.js';
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
 import { displayPinyin, displayHanzi, displayEnglish } from '../vocabulary-games-core/vocabulary.mjs';
-import { dictationCatalogue } from './model/pool.mjs';
-import { MODES, WRITE_SECONDS } from './model/modes.mjs';
+import { dictationCatalogue, buildPool, spokenPrompt, dictationOrder, newSeed } from './model/pool.mjs';
+import { WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
+import { createSequencer, REPETITIONS, TIMING } from './model/sequencer.mjs';
+import { createSession, reduce, dictatedCount, isExpired } from './model/session.mjs';
+import { remainingMs, clockState, formatClock } from './model/clock.mjs';
+import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
+import { createDictationPlayer } from './audio/dictation-player.mjs';
+import { chooseVoice, voicesNow } from './audio/voices.mjs';
 import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams } from './model/setup.mjs';
+
+// Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
+const DIAG = new URLSearchParams(location.search).get('diag') === '1';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -97,7 +106,7 @@ function render() {
   $('config-status').textContent = view.message;
   $('time-note').hidden = !view.timeNote; $('time-note').textContent = view.timeNote;
   $('start').disabled = loading || !view.ready;
-  if (sets.length) history.replaceState(null, '', `?${selectionToParams(selection)}`);
+  if (sets.length) history.replaceState(null, '', `?${selectionToParams(selection)}${DIAG ? '&diag=1' : ''}`);
 }
 
 function refuse(message) {
@@ -120,6 +129,7 @@ async function refreshCatalogue() {
     loading = false; $('reload').disabled = false;
     selection = normaliseSelection(sets, selection);
     render();
+    if (!session && sets.length) restoreSession();
   }
 }
 
@@ -146,14 +156,160 @@ function closeBrowse() {
   $('browse').focus({ preventScroll: true });
 }
 
-// ---------- Start (Phase B interim) ----------
-function start() {
-  if (!view?.start) return;
-  const m = MODES[view.start.modeId];
-  $('preview-summary').textContent = `${view.words} words from ${view.chosenSets.map(s => s.title).join(' and ')} · ${m.label} · ${view.start.writeSeconds} seconds to write each word.`;
-  $('setup').hidden = true; $('phase-preview').hidden = false;
-  window.scrollTo(0, 0); $('preview-title').focus({ preventScroll: true });
+// ---------- Dictation session (Phase C) ----------
+// The 15-minute session starts at the Start Dictation tap. Its deadline is absolute and stored with the session,
+// so pausing, refreshing or switching tabs cannot extend it. A test harness may shorten (never lengthen) the limit.
+const TEST = globalThis.__TMR_DICTATION_TEST__ || {};
+const SESSION_LIMIT_MS = Math.min(SESSION_MS, Number(TEST.sessionMs) || SESSION_MS);
+const SEQ_TIMING = { ...TIMING, ...(TEST.timing || {}) };
+const storage = safeSessionStorage();
+const SCREENS = ['setup', 'browse-panel', 'resume-screen', 'dictation', 'finished'];
+let session = null, run = null, items = new Map(), monoDeadline = null, clockTimer = null, autoPaused = false;
+const diagStart = Date.now();
+
+function log(event, detail) {
+  if (!DIAG) return;
+  const line = `${((Date.now() - diagStart) / 1000).toFixed(2)}s ${event}${detail ? ' ' + JSON.stringify(detail) : ''}`;
+  $('diag-log').textContent = `${line}\n${$('diag-log').textContent}`.slice(0, 20000);
 }
+const dplayer = createDictationPlayer({ loadVoice, log });
+
+function show(id) {
+  for (const screen of SCREENS) $(screen).hidden = screen !== id;
+  window.scrollTo(0, 0);
+}
+function commit(action) { session = reduce(session, action); saveSession(session, storage); }
+const itemAt = i => items.get(session.order[i]);
+const promptAt = i => spokenPrompt(itemAt(i), session.config.modeId);
+function loadItems(config) {
+  items = new Map(buildPool(sets, config.setIds, config.modeId).items.map(item => [item.key, item]));
+  return session ? session.order.every(key => items.has(key)) : true;
+}
+function prepareAhead(index) {
+  for (let i = index; i < Math.min(session.order.length, index + 3); i++) dplayer.prepare(itemAt(i), promptAt(i));
+}
+
+// ----- Session clock -----
+function syncMono() { monoDeadline = performance.now() + (session.clock.deadlineAt - Date.now()); }
+function remaining() { return remainingMs(session.clock, { now: Date.now(), mono: performance.now(), monoDeadline }); }
+function tickClock() {
+  if (!session || session.phase === 'ended') return stopClock();
+  const ms = remaining(), state = clockState(ms);
+  $('session-time-text').textContent = formatClock(ms);
+  $('session-time').dataset.state = state;
+  $('time-warning').hidden = state !== 'warning';
+  if (state === 'ended') onDeadline();
+}
+function startClock() { stopClock(); tickClock(); clockTimer = setInterval(tickClock, 250); }
+function stopClock() { if (clockTimer !== null) clearInterval(clockTimer); clockTimer = null; }
+function onDeadline() {
+  run?.stop(); dplayer.cancel(); stopClock();
+  log('deadline');
+  commit({ type: 'deadline' });
+  showFinished();
+}
+
+// ----- Dictation screen -----
+function renderStep(state) {
+  const total = session.order.length;
+  $('word-progress').textContent = `Word ${Math.min(state.index + 1, total)} of ${total}`;
+  $('word-number').textContent = String(Math.min(state.index + 1, total));
+  const writing = state.step === 'writing';
+  [...$('reps').children].forEach((li, i) => {
+    const gapDone = state.step === 'gap' || (state.paused && state.pausedStep === 'gap');
+    li.classList.toggle('done', writing || i < state.rep || (gapDone && i === state.rep));
+    li.classList.toggle('active', !writing && !state.paused && i === state.rep && ['playing', 'starting'].includes(state.step));
+  });
+  $('listening-visual').hidden = writing;
+  $('listening-visual').classList.toggle('live', state.step === 'playing' && !state.paused);
+  $('write-visual').hidden = !writing;
+  const seconds = Math.ceil(state.writingRemainingMs / 1000);
+  $('countdown-text').textContent = String(seconds);
+  $('countdown').style.setProperty('--left', String(state.writingRemainingMs / (session.config.writeSeconds * 1000)));
+  const slow = REPETITIONS[state.rep]?.speed === 'slow';
+  const text = state.paused ? 'Paused. The session clock keeps running. Tap Resume when you are ready.'
+    : state.step === 'playing' ? (slow ? 'Listen slowly…' : state.rep === 2 ? 'Listen one more time…' : 'Listen…')
+    : state.step === 'gap' ? 'Get ready to listen again…'
+    : state.step === 'between' ? `Get ready for word ${state.index + 1}…`
+    : writing ? 'Write your answer now.'
+    : state.step === 'starting' ? 'Listen…' : '';
+  $('step-text').textContent = text;
+  $('trouble').hidden = state.step !== 'failed';
+  if (state.step === 'failed') $('trouble-text').textContent = 'The sound did not play. Check the volume, then try again, or go to the next word.';
+  $('tap-continue').hidden = state.step !== 'needs-tap';
+  $('pause').textContent = state.paused ? 'Resume' : 'Pause';
+  $('pause').disabled = ['failed', 'needs-tap', 'done', 'stopped'].includes(state.step);
+  $('next').textContent = state.index + 1 >= total ? 'Finish the last word →' : 'Next word →';
+}
+
+function enterDictation(index) {
+  show('dictation');
+  $('dictation-title').focus({ preventScroll: true });
+  startClock();
+  run = createSequencer({ count: session.order.length, writeMs: session.config.writeSeconds * 1000, timing: SEQ_TIMING,
+    play: (i, rep) => dplayer.play(itemAt(i), promptAt(i), rep),
+    cancelAudio: () => dplayer.cancel(),
+    onChange: state => { log('step', { index: state.index, step: state.step, rep: state.rep, paused: state.paused }); renderStep(state); },
+    onDictated: i => commit({ type: 'dictated', key: session.order[i] }),
+    onWord: i => { commit({ type: 'cursor', index: i }); prepareAhead(i); },
+    onFinished: () => { commit({ type: 'dictationDone' }); showFinished(); } });
+  run.start(index);
+}
+
+// Must be called from the Start Dictation tap: unlocking audio needs the student's gesture (iPad Safari).
+function startDictation() {
+  if (!view?.start || session) return;
+  dplayer.unlock();
+  const pool = buildPool(sets, view.start.setIds, view.start.modeId);
+  const seed = newSeed();
+  session = createSession({ config: view.start, order: dictationOrder(pool.items, seed), seed, now: Date.now(), limitMs: SESSION_LIMIT_MS });
+  saveSession(session, storage);
+  loadItems(session.config); syncMono();
+  if (DIAG) log('voices', { zh: chooseVoice('zh', voicesNow())?.name || '(none)', en: chooseVoice('en', voicesNow())?.name || '(none)', count: voicesNow().length });
+  enterDictation(0);
+}
+
+function showFinished() {
+  stopClock(); run?.stop(); run = null; dplayer.cancel(); closeConfirm();
+  const total = session.order.length, heard = dictatedCount(session);
+  const reason = session.phase === 'ended' ? session.clock.endReason : 'done';
+  const titles = { done: 'All words done! <span lang="zh-Hans">全部完成！</span>', deadline: 'Time’s up <span lang="zh-Hans">时间到</span>',
+    'finished-early': 'You finished early', mastered: 'Well done!' };
+  $('finished-title').innerHTML = titles[reason];
+  $('finished-summary').textContent = reason === 'done' ? `You listened to all ${total} words.` : `You listened to ${heard} of ${total} words.`;
+  $('finished-next').textContent = reason === 'done' ? 'Your answers are ready to be revealed. Get your paper or whiteboard ready to check your work.'
+    : 'Everything you have done is kept. Now make your Learning Summary.';
+  $('show-answers').hidden = reason !== 'done';
+  $('make-summary').hidden = reason === 'done';
+  $('phase-note').hidden = true;
+  show('finished');
+  $('finished-title').focus({ preventScroll: true });
+}
+
+function newDictation() {
+  run?.stop(); run = null; dplayer.cancel(); stopClock();
+  clearSession(storage); session = null; autoPaused = false;
+  show('setup'); render();
+}
+
+// Refresh recovery: called once the catalogue has loaded.
+function restoreSession() {
+  const stored = loadSession(storage, { now: Date.now(), knownSetIds: new Set(sets.map(s => s.id)) });
+  if (!stored) return;
+  session = stored;
+  if (!loadItems(session.config)) { clearSession(storage); session = null; return; } // the vocabulary changed underneath
+  syncMono();
+  if (session.phase === 'dictating' && isExpired(session, Date.now())) commit({ type: 'deadline' });
+  if (session.phase !== 'dictating') { showFinished(); return; }
+  const index = Math.min(session.cursor.index, session.order.length - 1);
+  $('resume-summary').textContent = `You were on word ${index + 1} of ${session.order.length}. You have ${formatClock(remaining())} left.`;
+  show('resume-screen');
+  $('resume-title').focus({ preventScroll: true });
+}
+
+function finishEarly() { run?.stop(); dplayer.cancel(); commit({ type: 'finishEarly', now: Date.now() }); closeConfirm(); showFinished(); }
+function openConfirm() { run?.pause(); $('confirm-finish').hidden = false; $('confirm-no').focus(); }
+function closeConfirm() { $('confirm-finish').hidden = true; }
 
 // ---------- Events ----------
 $('year-filter').addEventListener('click', e => {
@@ -179,10 +335,27 @@ $('browse').addEventListener('click', openBrowse);
 $('browse-back').addEventListener('click', closeBrowse);
 $('browse-done').addEventListener('click', closeBrowse);
 $('browse-list').addEventListener('click', e => { const button = e.target.closest('[data-listen]'); if (button) listen(button.dataset.listen); });
-$('start').addEventListener('click', start);
-$('preview-back').addEventListener('click', () => { $('phase-preview').hidden = true; $('setup').hidden = false; $('start').focus({ preventScroll: true }); });
-window.addEventListener('pagehide', () => player.cancel());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { player.cancel(); markPlaying(null); } else tickBreak(); });
+$('start').addEventListener('click', startDictation);
+$('pause').addEventListener('click', () => { if (!run) return; autoPaused = false; if (run.state.paused) run.resume(); else run.pause(); });
+$('next').addEventListener('click', () => run?.next());
+$('tap-continue').addEventListener('click', () => { dplayer.unlock(); run?.resume(); });
+$('trouble-retry').addEventListener('click', () => { dplayer.unlock(); run?.retry(); });
+$('finish-early').addEventListener('click', openConfirm);
+$('confirm-no').addEventListener('click', () => { closeConfirm(); run?.resume(); });
+$('confirm-yes').addEventListener('click', finishEarly);
+$('confirm-finish').addEventListener('keydown', e => { if (e.key === 'Escape') { closeConfirm(); run?.resume(); } });
+$('resume-continue').addEventListener('click', () => { dplayer.unlock(); syncMono(); enterDictation(Math.min(session.cursor.index, session.order.length - 1)); });
+$('resume-new').addEventListener('click', newDictation);
+$('finished-new').addEventListener('click', newDictation);
+$('show-answers').addEventListener('click', () => { $('phase-note').hidden = false; $('phase-note').textContent = 'Development preview: showing and checking answers is built in Phase D.'; });
+$('make-summary').addEventListener('click', () => { $('phase-note').hidden = false; $('phase-note').textContent = 'Development preview: the Learning Summary is built in Phase F.'; });
+if (DIAG) $('diagnostics').hidden = false;
+window.addEventListener('pagehide', () => { player.cancel(); dplayer.cancel(); });
+// Leaving the tab pauses this word's audio and writing time; the session clock keeps running (Owner brief §6).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { player.cancel(); markPlaying(null); if (run && !run.state.paused) { run.pause(); autoPaused = true; } }
+  else { tickBreak(); if (session && session.phase === 'dictating') tickClock(); }
+});
 window.addEventListener('storage', e => { if (e.key === DICTATION_BREAK_KEY) tickBreak(); });
 
 render();
