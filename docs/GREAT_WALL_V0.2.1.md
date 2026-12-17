@@ -1,8 +1,8 @@
 # Build the Great Wall v0.2.1 — release record
 
-**Release status: v0.2.1 — Staging, pending Owner acceptance.**
+**Release status: v0.2.1 — Released to Production on 18 December 2026 (PR #19, `main` = `59786c8`). Final MacBook Chrome check and physical iPad 7/9 acceptance pending; not yet Production Accepted.**
 
-Not in Production. Not Production Accepted. No push, Pull Request, merge, release tag or Production deployment has been made. Each of those needs the Owner's explicit approval (`AGENTS.md` §2, §5 and §6).
+The Owner approved the release in chat on 18 Dec 2026 ("确认发布") after freezing code `1fec707` and documentation `af165d5`. No release tag was created. This record will be marked Production Accepted only after the Owner's explicit authorisation.
 
 ## Summary
 
@@ -123,7 +123,7 @@ Also included:
 | MacBook Chrome, final v0.2.1 build `1fec707` | **Pending** Owner verification |
 | Physical iPad 7 (landscape and portrait) | **Pending** — devices currently unavailable |
 | Physical iPad 9 (landscape and portrait) | **Pending** — devices currently unavailable |
-| Production release | **Not authorised.** Not started |
+| Production release | **Released** 18 Dec 2026 on Owner approval: PR #19 squash-merged to `59786c8` |
 
 ## Physical iPad checklist (iPad 7 and iPad 9, landscape and portrait)
 
@@ -137,9 +137,28 @@ Also included:
 8. Rotate: pictures look as large as in v0.2, and "Change words or level" is reachable without scrolling.
 9. Finish a game → mystery box → 15 s video → **Build Again** keeps the display. Change words → Start returns to the original display.
 
-## On approval (not yet authorised)
+## Production release (18 Dec 2026)
 
-- Push the branch to the explicit URL, open a Pull Request against `main` and squash-merge (`AGENTS.md` §6).
-- Wait for the Pages build, verify the live files byte for byte and smoke-test.
-- Add the `AGENTS.md` §7 row; the previous good commit is `efe92dc`.
-- Mark this record Production Accepted only after the Owner's explicit authorisation.
+- **Approval:** the Owner, in chat, 18 Dec 2026 ("确认发布"). This is a release approval, not Production acceptance: the final MacBook Chrome check and the iPad 7/9 checks are still open.
+- **Source:**
+  - branch `claude/great-wall-answer-display` at `af165d5` (code `1fec707` + this record)
+  - based on `efe92dc`; `main` had not moved
+  - pushed once to the explicit URL; the local push guard is unchanged
+- **Pull request:** https://github.com/themandarinroom/vocabularylibrary/pull/19, clean and mergeable, squash-merged with `--match-head-commit af165d5`.
+- **Production commit:** `main` = **`59786c8`** (59786c8a04906d2b3fefe5331157f52843807756). Its tree is identical to `af165d5`.
+- **GitHub Pages:** the latest build is `59786c8`, status `built`.
+- **Tests before merge:** 261/261.
+- **Live files:** 73/73 served files match `59786c8` byte for byte (`tools/great-wall`, `tools/listening-core`, `tools/bingo-board`, `js`, and this record). All five reward videos return `206 video/mp4`.
+- **Live smoke test** (built-in desktop browser, Year 5 Sports II, Challenge):
+  - The header reads "v0.2.1 · Solo", the footer "Great Wall v0.2.1 · Dec 2026", and the stylesheet is `gw-0.2.4`.
+  - There is no instruction text, and pictures are the default with the toggle reading English.
+  - English shows four English cards with the toggle reading Pictures; Pictures restores them. The card size is unchanged (184×170).
+  - A wrong tap gives no message and keeps 0 / 10. Once the brief shake finishes, every card has the same style and position and stays enabled.
+  - A correct tap shows the existing feedback ("Well done! 太棒了！").
+  - No console errors.
+- **Not done:** a physical-device check against the live site.
+- **Rollback, only on approval:** revert `59786c8` through a PR. The previous good commit is `efe92dc`. There is no data migration.
+- **Acceptance still open:**
+  - the final MacBook Chrome check on the live build
+  - physical iPad 7 and iPad 9 (checklist above)
+  - final visual acceptance of D-4
