@@ -51,7 +51,9 @@ export function createTargetPicker(keys, random = Math.random) {
 // One question: the target plus (choices - 1) different distractors from the same pool, in random order.
 // Pictures are used only when every option has its own, different picture; otherwise all options show
 // Chinese characters, so the answers are never a confusing mix.
-export function buildQuestion({ pool, targetKey, choices, random = Math.random, brokenImages = new Set() }) {
+// Optional meaningKey(item) → string: distractors are then also chosen so that no two options share the
+// same non-empty key (e.g. the same English meaning), whenever the pool allows it. Without it, unchanged.
+export function buildQuestion({ pool, targetKey, choices, random = Math.random, brokenImages = new Set(), meaningKey = null }) {
   const byKey = new Map(pool.map(item => [item.key, item]));
   if (!byKey.has(targetKey)) throw new Error('The target word is not in this set.');
   if (!Number.isInteger(choices) || choices < MIN_POOL) throw new Error('Unknown number of answer choices.');
@@ -62,8 +64,24 @@ export function buildQuestion({ pool, targetKey, choices, random = Math.random, 
   const others = pool.filter(item => item.key !== targetKey);
   const pictured = hasPicture(target) ? others.filter(item => hasPicture(item) && item.image !== target.image) : [];
   const uniquePictured = pictured.filter((item, index) => pictured.findIndex(other => other.image === item.image) === index);
-  const candidates = uniquePictured.length >= choices - 1 ? uniquePictured : others;
-  const distractors = shuffle(candidates, random).slice(0, choices - 1);
+  const needed = choices - 1;
+  const pick = list => {
+    const shuffled = shuffle(list, random);
+    if (!meaningKey) return shuffled.slice(0, needed);
+    const seen = new Set([meaningKey(target)].filter(Boolean)), chosen = [];
+    for (const item of shuffled) {
+      const key = meaningKey(item);
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      chosen.push(item);
+      if (chosen.length === needed) break;
+    }
+    return chosen;
+  };
+  let distractors = uniquePictured.length >= needed ? pick(uniquePictured) : [];
+  if (distractors.length < needed) distractors = pick(others);
+  // Only a pool with too few different meanings for this level gets here: keep the question playable.
+  if (distractors.length < needed) distractors = shuffle(others, random).slice(0, needed);
   const options = shuffle([byKey.get(targetKey), ...distractors], random).map(item => item.key);
   return Object.freeze({ targetKey, options: Object.freeze(options), mode: answerMode(options.map(key => byKey.get(key)), brokenImages), wrong: Object.freeze([]) });
 }

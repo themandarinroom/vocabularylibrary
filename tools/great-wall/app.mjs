@@ -1,4 +1,4 @@
-// Build the Great Wall v0.2 — Solo listening game. No sign-in, no saving, no writes.
+// Build the Great Wall v0.2.1 — Solo listening game. No sign-in, no saving, no writes.
 import { loadCatalogueWithTimeout, loadVoice } from '../listening-core/library.mjs';
 import { listeningPool, yearLabel } from '../listening-core/vocabulary.mjs';
 import { LEVELS, LEVEL_ORDER, levelAvailability, supportedLevel, MIN_POOL } from '../listening-core/rounds.mjs';
@@ -10,6 +10,7 @@ import { SLOTS } from './wall.mjs';
 import { REWARDS, assignBoxes, rewardById, VIDEO_SECONDS } from './rewards.mjs';
 // Bingo Solo's Production-accepted Listening Break guard, reused unchanged (no copy of its logic).
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
+import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, toggleLabel, meaningSize } from './answer-display.mjs';
 
 const $ = id => document.getElementById(id);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -23,6 +24,9 @@ let chosenSetIds = (params.get('set') || '').split(',').map(id => id.trim()).fil
 let pool = [], entries = new Map(), game = null, heardOnce = false, justPlaced = null, timers = [];
 const brokenImages = new Set();
 let boxes = [];
+// Answer display (original / English): presentation only. Kept for the whole game and for Build Again;
+// a game started from the setup screen begins with the original display (pictures or Chinese characters).
+let display = DISPLAY.ORIGINAL;
 
 const later = (fn, ms) => { const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms); timers.push(id); return id; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -132,7 +136,7 @@ async function refreshCatalogue() {
 /* ---------- Game ---------- */
 const sceneStones = () => $('scene').querySelector('.stones');
 function feedback(message, kind = '') { $('feedback').textContent = message; $('feedback').className = `feedback ${kind}`; }
-function enableChoices() { heardOnce = true; document.querySelectorAll('#choices .choice').forEach(button => { if (!button.classList.contains('tried')) button.disabled = false; }); }
+function enableChoices() { heardOnce = true; document.querySelectorAll('#choices .choice').forEach(button => { button.disabled = false; }); }
 
 function renderProgress() {
   const placed = game.state.placed.length;
@@ -148,27 +152,65 @@ function renderWall() {
 function renderChoices() {
   const { question } = game.state;
   $('choices').className = `choices count-${question.options.length} mode-${question.mode}`;
-  $('prompt').textContent = question.mode === 'picture' ? 'Listen, then tap the matching picture.' : 'Listen, then tap the matching word.';
   $('choices').replaceChildren(...question.options.map((key, index) => {
     const item = entries.get(key);
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'choice'; button.dataset.key = key;
-    const tried = question.wrong.includes(key);
-    if (tried) button.classList.add('tried');
-    button.disabled = tried || !heardOnce;
+    // A wrong choice is never marked, faded or disabled: every card stays available, so the answer cannot be
+    // found by elimination.
+    button.disabled = !heardOnce;
+    if (item.english) button.setAttribute('aria-label', `Answer ${index + 1}: ${item.english}`);
+    // Every card holds the representations it may show; the display toggle only shows or hides them.
     if (question.mode === 'picture') {
-      button.setAttribute('aria-label', `Answer ${index + 1}: ${item.english || 'picture'}`);
+      if (!item.english) button.setAttribute('aria-label', `Answer ${index + 1}: picture`);
       const image = document.createElement('img');
       image.src = item.image; image.alt = ''; image.decoding = 'async'; image.referrerPolicy = 'no-referrer'; image.draggable = false;
       image.addEventListener('error', () => { brokenImages.add(key); game.refreshMode(); renderChoices(); }, { once: true });
       button.append(image);
-    } else {
+    }
+    if (item.english) {
+      const meaning = document.createElement('span'); meaning.className = `meaning ${meaningSize(item.english)}`; meaning.textContent = item.english;
+      button.append(meaning);
+    }
+    if (question.mode !== 'picture') {
       const word = document.createElement('span'); word.className = 'hanzi'; word.lang = 'zh-Hans'; word.textContent = item.chinese;
       button.append(word);
     }
     button.addEventListener('click', () => answer(key));
     return button;
   }));
+  applyDisplay();
+}
+// Shows each card's original representation (picture or Chinese characters) or its English meaning.
+// It never re-creates, reorders, enables or disables a card, so the question and its state are untouched.
+function applyDisplay() {
+  const question = game?.state.question;
+  if (!question) { setToggleLabel(toggleLabel(display)); return; }
+  const items = question.options.map(key => entries.get(key)), ambiguous = ambiguousMeanings(items);
+  const contents = items.map(item => cardContent(item, { questionMode: question.mode, display, ambiguous }));
+  setToggleLabel(toggleLabel(display, items.map(() => originalContent(question.mode))));
+  // Picture cards have a fixed size, so the unused representation is removed from the layout. Chinese-character
+  // cards size to their text, so both texts keep their space (the unused one invisible): no layout shift.
+  const textCards = question.mode !== 'picture';
+  document.querySelectorAll('#choices .choice').forEach((button, index) => {
+    const kind = contents[index];
+    button.dataset.shows = kind;
+    button.querySelector('img')?.toggleAttribute('hidden', kind !== 'picture');
+    for (const [selector, own] of [['.meaning', 'english'], ['.hanzi', 'chinese']]) {
+      const node = button.querySelector(selector);
+      if (!node) continue;
+      node.toggleAttribute('hidden', !textCards && kind !== own);
+      node.classList.toggle('off', textCards && kind !== own);
+    }
+  });
+  $('choices').classList.toggle('display-english', display === DISPLAY.ENGLISH);
+}
+// Visible text is the display it switches to ("English"); the accessible name keeps the action ("Show English").
+function setToggleLabel(label) { $('display-toggle').textContent = label; $('display-toggle').setAttribute('aria-label', `Show ${label}`); }
+function toggleDisplay() {
+  if (!game || onBreak()) return;
+  display = display === DISPLAY.ENGLISH ? DISPLAY.ORIGINAL : DISPLAY.ENGLISH;
+  applyDisplay();
 }
 function renderGame() {
   const { state } = game;
@@ -190,10 +232,10 @@ function answer(key) {
     document.querySelector(`#choices [data-key="${CSS.escape(key)}"]`)?.classList.add('right');
     document.querySelectorAll('#choices .choice').forEach(button => { button.disabled = true; });
     later(() => { renderGame(); focusFirstSlot(); }, reducedMotion() ? 250 : 700);
-  } else if (outcome === 'incorrect') {
-    feedback('Not quite. Listen again and try another one.', 'incorrect');
-    renderChoices();
-    if (!reducedMotion()) document.querySelector(`#choices [data-key="${CSS.escape(key)}"]`)?.classList.add('shake');
+  } else if (outcome === 'incorrect' || outcome === 'repeat') {
+    // No message and no lasting mark: the card only gives its existing brief shake, then looks exactly as before.
+    const card = document.querySelector(`#choices [data-key="${CSS.escape(key)}"]`);
+    if (card && !reducedMotion()) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
   }
 }
 let lastInput = 'pointer';
@@ -219,13 +261,14 @@ function placeStone(slotId) {
   }, ADVANCE_MS);
 }
 
-function startGame() {
+function startGame({ keepDisplay = false } = {}) {
   const level = supportedLevel(pool.length, chosenLevel);
   if (!level || onBreak()) return;
   clearTimers(); stopAudio(); closeViewer(false);
-  try { game = createWallGame({ pool, level, brokenImages }); }
+  try { game = createWallGame({ pool, level, brokenImages, meaningKey: item => meaningKey(item.english) }); }
   catch (error) { $('config-status').textContent = error.message; return; }
   entries = new Map(pool.map(item => [item.key, item]));
+  if (!keepDisplay) display = DISPLAY.ORIGINAL;
   heardOnce = false; justPlaced = null; boxes = assignBoxes();
   $('scene').querySelector('.celebration').setAttribute('hidden', '');
   $('scene').classList.remove('done');
@@ -234,7 +277,6 @@ function startGame() {
   $('game').hidden = false;
   feedback(''); $('audio-status').textContent = '';
   renderGame(); prepareAudio();
-  $('prompt').textContent = 'Tap Listen to hear your first word.';
   $('listen').classList.add('invite');
   $('game-title').focus({ preventScroll: true });
 }
@@ -351,11 +393,12 @@ $('listen').addEventListener('click', () => {
   if (verdict === 'break') { startBreak(); return; }
   if (verdict === 'blocked') return;
   $('listen').classList.remove('invite');
-  if (!heardOnce) $('prompt').textContent = game.state.question.mode === 'picture' ? 'Listen, then tap the matching picture.' : 'Listen, then tap the matching word.';
   if (!audioBusy()) player.play(entries.get(game.state.question.targetKey)); // an overlapping request is ignored
 });
 $('change-set').addEventListener('click', () => { if (onBreak()) return; clearTimers(); stopAudio(); game = null; $('game').hidden = true; $('setup').hidden = false; $('start').focus(); });
-$('build-again').addEventListener('click', startGame); // Same set and level; new words order, new box mapping.
+$('build-again').addEventListener('click', () => startGame({ keepDisplay: true })); // Same set and level and display; new words order, new box mapping.
+// Not a Listen tap: never counted by the Listening Break guard, never plays or stops audio.
+$('display-toggle').addEventListener('click', toggleDisplay);
 window.addEventListener('pagehide', () => { clearTimers(); stopAudio(); });
 
 // Listening Break (same overlay, wording and timing as Bingo Solo): audio stops and every control is blocked;
