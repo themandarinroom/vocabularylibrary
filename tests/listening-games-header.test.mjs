@@ -1,4 +1,4 @@
-// Bingo and Build the Great Wall headers: "Listening Games" links to the website's Listening Games page
+// Bingo and Build the Great Wall headers: "Listening Masters" links to the website's Listening Masters page
 // (route verified in the live website routing.mjs, 22 Nov 2026); the game name beside it is plain text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,12 +12,12 @@ const games = [
 ];
 
 for (const game of games) {
-  test(`${game.name}: header subtitle is a Listening Games link, with the game name as plain text`, () => {
+  test(`${game.name}: header subtitle is a Listening Masters link, with the game name as plain text`, () => {
     const html = read(`${game.dir}/index.html`);
     const headers = html.match(/<header[\s\S]*?<\/header>/g);
     assert.equal(headers.length, 1, 'one header serves every screen of the app');
     const header = headers[0];
-    assert(header.includes(`<span class="tmr-app-row"><a class="tmr-app-link" href="${LISTENING_GAMES}">Listening Games</a><span class="tmr-app-current">${game.name}</span></span>`));
+    assert(header.includes(`<span class="tmr-app-row"><a class="tmr-app-link" href="${LISTENING_GAMES}">Listening Masters</a><span class="tmr-app-current">${game.name}</span></span>`));
     assert.equal((header.match(/class="tmr-app-link"/g) || []).length, 1);
     // Logo and title are unchanged and still go to the homepage.
     assert(header.includes('<a class="tmr-emblem-link" href="https://themandarinroom.au/" aria-label="The Mandarin Room home"><img class="tmr-emblem" src="../../assets/brand/emblem-header.png" width="56" height="53" alt=""></a>'));
@@ -43,6 +43,6 @@ test('Great Wall hides the long game name on narrow phones so the header keeps i
   assert.match(read('tools/great-wall/styles.css'), /@media \(max-width:460px\)\{\.tmr-app-current\{display:none\}\}/);
 });
 
-test('Great Wall completion screen "Back to Games" goes to Listening Games', () => {
+test('Great Wall completion screen "Back to Games" goes to Listening Masters', () => {
   assert(read('tools/great-wall/index.html').includes(`<a id="back-to-games" class="secondary-button" href="${LISTENING_GAMES}">Back to Games</a>`));
 });
