@@ -140,7 +140,7 @@ test('setup view: readiness, counts per mode, estimate and the start payload', (
   assert.equal(v.modes.find(m => m.selected).modeId, 'zh-pinyin-english');
   const hidden = setupView(sets, { setIds: ['year5-countries'], years: [3] });
   assert.deepEqual(hidden.hiddenSelected.map(s => s.id), ['year5-countries'], 'a chosen set stays chosen when filtered out');
-  assert.equal(estimate(20, 10).minutes, 6); assert.equal(estimate(20, 10).withinLimit, true);
+  assert.equal(estimate(20, 10).minutes, 7); // 20 × (12 s listening + 10 s writing) assert.equal(estimate(20, 10).withinLimit, true);
   assert.equal(estimate(60, 15).withinLimit, false);
 });
 
