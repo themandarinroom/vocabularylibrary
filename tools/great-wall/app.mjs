@@ -185,10 +185,10 @@ function renderChoices() {
 // It never re-creates, reorders, enables or disables a card, so the question and its state are untouched.
 function applyDisplay() {
   const question = game?.state.question;
-  if (!question) { $('display-toggle').textContent = toggleLabel(display); return; }
+  if (!question) { setToggleLabel(toggleLabel(display)); return; }
   const items = question.options.map(key => entries.get(key)), ambiguous = ambiguousMeanings(items);
   const contents = items.map(item => cardContent(item, { questionMode: question.mode, display, ambiguous }));
-  $('display-toggle').textContent = toggleLabel(display, items.map(() => originalContent(question.mode)));
+  setToggleLabel(toggleLabel(display, items.map(() => originalContent(question.mode))));
   // Picture cards have a fixed size, so the unused representation is removed from the layout. Chinese-character
   // cards size to their text, so both texts keep their space (the unused one invisible): no layout shift.
   const textCards = question.mode !== 'picture';
@@ -206,6 +206,8 @@ function applyDisplay() {
   $('choices').classList.toggle('display-english', display === DISPLAY.ENGLISH);
   if (!$('listen').classList.contains('invite')) $('prompt').textContent = promptFor(contents);
 }
+// Visible text is the display it switches to ("English"); the accessible name keeps the action ("Show English").
+function setToggleLabel(label) { $('display-toggle').textContent = label; $('display-toggle').setAttribute('aria-label', `Show ${label}`); }
 function toggleDisplay() {
   if (!game || onBreak()) return;
   display = display === DISPLAY.ENGLISH ? DISPLAY.ORIGINAL : DISPLAY.ENGLISH;

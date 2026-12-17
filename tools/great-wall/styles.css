@@ -98,9 +98,10 @@ select{width:100%;padding:13px 12px;background:#fff;border:1px solid #9bb6a9;bor
 .choice .meaning{max-width:100%;font-size:22px;font-weight:750;line-height:1.2;text-align:center;color:var(--ink);overflow-wrap:break-word;hyphens:manual}
 .choice .meaning.medium{font-size:19px}.choice .meaning.long{font-size:16px}
 .choices:not(.mode-picture) .choice{display:grid;place-items:center}.choices:not(.mode-picture) .choice>*{grid-area:1/1}.choice .off{visibility:hidden}
-.display-toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;min-height:48px;min-width:176px;padding:8px 20px;border-radius:14px;border:2px solid #9ab5a5;background:var(--paper);color:var(--deep);font-size:16px;font-weight:750;line-height:1.2}
-.display-toggle:active{transform:translateY(1px)}
-@media(hover:hover) and (pointer:fine){.display-toggle:hover{border-color:var(--deep)}}
+/* A lightweight text control: no border, fill or shadow; the padding keeps an invisible touch target of
+   at least 120 × 44 px. Keyboard focus uses the game's standard focus outline. */
+.display-toggle{display:flex;align-items:center;justify-content:center;margin:12px auto 0;min-height:48px;min-width:120px;padding:8px 20px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--deep);font-size:16px;font-weight:400;line-height:1.2}
+@media(hover:hover) and (pointer:fine){.display-toggle:hover{text-decoration:underline;text-underline-offset:3px}}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .place-area{text-align:center;padding:16px;border:2px dashed #e3b64b;border-radius:18px;background:#fff8e2}
 .earned-stone{width:120px;height:46px;margin:6px auto 12px;border-radius:7px;background:var(--stone-new);border:2px solid var(--mortar);background:linear-gradient(#efdcb6,#dcc196);box-shadow:inset 4px 5px 0 #fbf0d8cc,inset -5px -6px 0 #a98c6680,0 6px 14px #8f7a5c55;animation:bob 1.4s ease-in-out infinite}

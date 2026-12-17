@@ -41,14 +41,14 @@ export function promptFor(contents) {
   return 'Listen, then tap the matching answer.';
 }
 
-// The button names the display it switches to. Back from English it names the original:
-// Pictures, Chinese, or Original when a question's choices use both.
+// The button names the display it switches to (visible text; its accessible name is "Show <label>").
+// Back from English it names the original: Pictures, Chinese, or Original when a question's choices use both.
 export function toggleLabel(display, originals = []) {
-  if (display !== DISPLAY.ENGLISH) return 'Show English';
+  if (display !== DISPLAY.ENGLISH) return 'English';
   const kinds = new Set(originals);
-  if (kinds.size === 1 && kinds.has('chinese')) return 'Show Chinese';
-  if (kinds.size > 1) return 'Show Original';
-  return 'Show Pictures';
+  if (kinds.size === 1 && kinds.has('chinese')) return 'Chinese';
+  if (kinds.size > 1) return 'Original';
+  return 'Pictures';
 }
 // Longer meanings get a smaller type size so they wrap inside the card instead of overflowing.
 export function meaningSize(english) { return english.length > 22 ? 'long' : english.length > 12 ? 'medium' : 'short'; }

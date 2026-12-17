@@ -15,11 +15,13 @@ const byMeaning = item => meaningKey(item.english);
 test('the original display is the default and the toggle names the display it switches to', () => {
   const app = read('tools/great-wall/app.mjs'), html = read('tools/great-wall/index.html');
   assert.match(app, /let display = DISPLAY\.ORIGINAL;/);
-  for (const originals of [['picture', 'picture'], ['chinese', 'chinese'], ['picture', 'chinese']]) assert.equal(toggleLabel(DISPLAY.ORIGINAL, originals), 'Show English');
-  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['picture', 'picture', 'picture']), 'Show Pictures');
-  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['chinese', 'chinese']), 'Show Chinese');
-  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['picture', 'chinese']), 'Show Original');
-  assert.match(html, /<button id="display-toggle" type="button" class="display-toggle" aria-controls="choices">Show English<\/button>/);
+  for (const originals of [['picture', 'picture'], ['chinese', 'chinese'], ['picture', 'chinese']]) assert.equal(toggleLabel(DISPLAY.ORIGINAL, originals), 'English');
+  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['picture', 'picture', 'picture']), 'Pictures');
+  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['chinese', 'chinese']), 'Chinese');
+  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['picture', 'chinese']), 'Original');
+  assert.match(html, /<button id="display-toggle" type="button" class="display-toggle" aria-controls="choices" aria-label="Show English">English<\/button>/);
+  // Visible label without "Show"; the accessible name keeps the action and contains the visible word.
+  assert.match(app, /function setToggleLabel\(label\) \{ \$\('display-toggle'\)\.textContent = label; \$\('display-toggle'\)\.setAttribute\('aria-label', `Show \$\{label\}`\); \}/);
   // Placed straight after the answer choices, before "Change words or level".
   const choices = html.indexOf('id="choices"'), toggle = html.indexOf('id="display-toggle"'), change = html.indexOf('id="change-set"');
   assert(choices < toggle && toggle < change);
@@ -177,7 +179,9 @@ test('long English meanings get a smaller, wrapping type size inside the same ca
   assert.equal(meaningSize('playing Australian rules football'), 'long');
   const css = read('tools/great-wall/styles.css');
   assert.match(css, /\.choice \.meaning\{max-width:100%;[^}]*text-align:center;[^}]*overflow-wrap:break-word/);
-  assert.match(css, /\.display-toggle\{[^}]*min-height:48px/);
+  assert.match(css, /\.display-toggle\{[^}]*min-height:48px;min-width:120px;[^}]*border:0;[^}]*background:none;box-shadow:none;color:var\(--deep\);[^}]*font-weight:400/);
+  assert.doesNotMatch(css, /\.display-toggle:active/);
+  assert.match(css, /button:focus-visible[^{]*\{outline:4px solid #e09b16/);
   // Chinese-character cards size to their text: both texts keep their space so switching never resizes a card.
   assert.match(css, /\.choices:not\(\.mode-picture\) \.choice\{display:grid;place-items:center\}\.choices:not\(\.mode-picture\) \.choice>\*\{grid-area:1\/1\}\.choice \.off\{visibility:hidden\}/);
   assert.match(read('tools/great-wall/app.mjs'), /node\.classList\.toggle\('off', textCards && kind !== own\);/);
