@@ -10,7 +10,7 @@ import { SLOTS } from './wall.mjs';
 import { REWARDS, assignBoxes, rewardById, VIDEO_SECONDS } from './rewards.mjs';
 // Bingo Solo's Production-accepted Listening Break guard, reused unchanged (no copy of its logic).
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
-import { DISPLAY, meaningKey, ambiguousMeanings, cardContent, promptFor, toggleLabel, meaningSize } from './answer-display.mjs';
+import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, promptFor, toggleLabel, meaningSize } from './answer-display.mjs';
 
 const $ = id => document.getElementById(id);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -24,9 +24,9 @@ let chosenSetIds = (params.get('set') || '').split(',').map(id => id.trim()).fil
 let pool = [], entries = new Map(), game = null, heardOnce = false, justPlaced = null, timers = [];
 const brokenImages = new Set();
 let boxes = [];
-// Answer display (Pictures / English): presentation only. Kept for the whole game and for Build Again;
-// a game started from the setup screen begins with Pictures.
-let display = DISPLAY.PICTURES;
+// Answer display (original / English): presentation only. Kept for the whole game and for Build Again;
+// a game started from the setup screen begins with the original display (pictures or Chinese characters).
+let display = DISPLAY.ORIGINAL;
 
 const later = (fn, ms) => { const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms); timers.push(id); return id; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -181,14 +181,14 @@ function renderChoices() {
   }));
   applyDisplay();
 }
-// Shows each card's picture, English meaning or (last resort) Chinese characters for the current display.
+// Shows each card's original representation (picture or Chinese characters) or its English meaning.
 // It never re-creates, reorders, enables or disables a card, so the question and its state are untouched.
 function applyDisplay() {
-  $('display-toggle').textContent = toggleLabel(display);
   const question = game?.state.question;
-  if (!question) return;
+  if (!question) { $('display-toggle').textContent = toggleLabel(display); return; }
   const items = question.options.map(key => entries.get(key)), ambiguous = ambiguousMeanings(items);
   const contents = items.map(item => cardContent(item, { questionMode: question.mode, display, ambiguous }));
+  $('display-toggle').textContent = toggleLabel(display, items.map(() => originalContent(question.mode)));
   document.querySelectorAll('#choices .choice').forEach((button, index) => {
     const kind = contents[index];
     button.dataset.shows = kind;
@@ -201,7 +201,7 @@ function applyDisplay() {
 }
 function toggleDisplay() {
   if (!game || onBreak()) return;
-  display = display === DISPLAY.ENGLISH ? DISPLAY.PICTURES : DISPLAY.ENGLISH;
+  display = display === DISPLAY.ENGLISH ? DISPLAY.ORIGINAL : DISPLAY.ENGLISH;
   applyDisplay();
 }
 function renderGame() {
@@ -260,7 +260,7 @@ function startGame({ keepDisplay = false } = {}) {
   try { game = createWallGame({ pool, level, brokenImages, meaningKey: item => meaningKey(item.english) }); }
   catch (error) { $('config-status').textContent = error.message; return; }
   entries = new Map(pool.map(item => [item.key, item]));
-  if (!keepDisplay) display = DISPLAY.PICTURES;
+  if (!keepDisplay) display = DISPLAY.ORIGINAL;
   heardOnce = false; justPlaced = null; boxes = assignBoxes();
   $('scene').querySelector('.celebration').setAttribute('hidden', '');
   $('scene').classList.remove('done');

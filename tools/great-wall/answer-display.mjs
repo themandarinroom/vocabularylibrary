@@ -1,8 +1,9 @@
-// Build the Great Wall: answer display (Pictures / English). Presentation only — no game state,
-// no audio, no network. The same answer choices are shown either as pictures or as their stored
-// English meanings; switching never changes the question, its options or their order.
+// Build the Great Wall: answer display (original / English). Presentation only — no game state,
+// no audio, no network. Each answer choice is shown either in its original representation (its
+// picture, or Chinese characters when the question cannot use pictures — unchanged game rules) or as
+// its stored English meaning. Switching never changes the question, its options or their order.
 
-export const DISPLAY = Object.freeze({ PICTURES: 'pictures', ENGLISH: 'english' });
+export const DISPLAY = Object.freeze({ ORIGINAL: 'original', ENGLISH: 'english' });
 
 // Two meanings that read the same to a student ("Hello!" / "hello") count as the same answer.
 export function meaningKey(english) {
@@ -19,24 +20,35 @@ export function ambiguousMeanings(items) {
   return new Set(items.filter(item => counts.get(meaningKey(item.english)) > 1).map(item => item.key));
 }
 
-// What one answer card shows: 'picture' | 'english' | 'chinese'.
-// questionMode is the question's own mode: 'picture' when every option has its own usable picture.
-// - Pictures display: the picture; a question that cannot use pictures shows English meanings instead.
-// - English display: the stored English meaning; the picture is kept when the meaning is missing or
-//   would be ambiguous in this question.
-// - Chinese characters only as the last resort (no usable picture and no usable English meaning).
+// The original representation, exactly as the game has always shown it: pictures when the question's
+// mode is 'picture', otherwise Chinese characters.
+export const originalContent = questionMode => questionMode === 'picture' ? 'picture' : 'chinese';
+
+// What one answer card shows: 'picture' | 'chinese' | 'english'.
+// English display: the stored English meaning; the original is kept when the meaning is missing or
+// would be ambiguous in this question.
 export function cardContent(item, { questionMode, display, ambiguous = new Set() }) {
-  const english = Boolean(item.english) && !ambiguous.has(item.key);
-  if (questionMode === 'picture') return display === DISPLAY.ENGLISH && english ? 'english' : 'picture';
-  return english ? 'english' : 'chinese';
+  const original = originalContent(questionMode);
+  if (display !== DISPLAY.ENGLISH) return original;
+  return item.english && !ambiguous.has(item.key) ? 'english' : original;
 }
 
 export function promptFor(contents) {
-  if (contents.length && contents.every(kind => kind === 'picture')) return 'Listen, then tap the matching picture.';
-  if (contents.some(kind => kind === 'english')) return 'Listen, then tap the matching meaning.';
-  return 'Listen, then tap the matching word.';
+  const kinds = new Set(contents);
+  if (kinds.size === 1 && kinds.has('picture')) return 'Listen, then tap the matching picture.';
+  if (kinds.size === 1 && kinds.has('english')) return 'Listen, then tap the matching meaning.';
+  if (kinds.size === 1 && kinds.has('chinese')) return 'Listen, then tap the matching word.';
+  return 'Listen, then tap the matching answer.';
 }
 
-export function toggleLabel(display) { return display === DISPLAY.ENGLISH ? 'Show Pictures' : 'Show English'; }
+// The button names the display it switches to. Back from English it names the original:
+// Pictures, Chinese, or Original when a question's choices use both.
+export function toggleLabel(display, originals = []) {
+  if (display !== DISPLAY.ENGLISH) return 'Show English';
+  const kinds = new Set(originals);
+  if (kinds.size === 1 && kinds.has('chinese')) return 'Show Chinese';
+  if (kinds.size > 1) return 'Show Original';
+  return 'Show Pictures';
+}
 // Longer meanings get a smaller type size so they wrap inside the card instead of overflowing.
 export function meaningSize(english) { return english.length > 22 ? 'long' : english.length > 12 ? 'medium' : 'short'; }

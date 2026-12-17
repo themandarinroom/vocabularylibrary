@@ -1,9 +1,9 @@
-// Build the Great Wall: answer display (Pictures / English). Pure rules and source checks;
+// Build the Great Wall: answer display (original / English). Pure rules and source checks;
 // the in-browser behaviour is covered by the Great Wall browser harness (work/great-wall-answer-display).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DISPLAY, meaningKey, ambiguousMeanings, cardContent, promptFor, toggleLabel, meaningSize } from '../tools/great-wall/answer-display.mjs';
+import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, promptFor, toggleLabel, meaningSize } from '../tools/great-wall/answer-display.mjs';
 import { createWallGame } from '../tools/great-wall/game.mjs';
 import { buildQuestion } from '../tools/listening-core/rounds.mjs';
 
@@ -12,11 +12,13 @@ const seeded = (seed = 11) => () => { seed = (seed * 16807) % 2147483647; return
 const word = (i, extra = {}) => ({ key: `k${i}`, chinese: `字${i}`, english: `word ${i}`, image: `https://x/${i}.png`, aiEnabled: true, ...extra });
 const byMeaning = item => meaningKey(item.english);
 
-test('Pictures is the default display and the toggle names the other display', () => {
+test('the original display is the default and the toggle names the display it switches to', () => {
   const app = read('tools/great-wall/app.mjs'), html = read('tools/great-wall/index.html');
-  assert.match(app, /let display = DISPLAY\.PICTURES;/);
-  assert.equal(toggleLabel(DISPLAY.PICTURES), 'Show English');
-  assert.equal(toggleLabel(DISPLAY.ENGLISH), 'Show Pictures');
+  assert.match(app, /let display = DISPLAY\.ORIGINAL;/);
+  for (const originals of [['picture', 'picture'], ['chinese', 'chinese'], ['picture', 'chinese']]) assert.equal(toggleLabel(DISPLAY.ORIGINAL, originals), 'Show English');
+  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['picture', 'picture', 'picture']), 'Show Pictures');
+  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['chinese', 'chinese']), 'Show Chinese');
+  assert.equal(toggleLabel(DISPLAY.ENGLISH, ['picture', 'chinese']), 'Show Original');
   assert.match(html, /<button id="display-toggle" type="button" class="display-toggle" aria-controls="choices">Show English<\/button>/);
   // Placed straight after the answer choices, before "Change words or level".
   const choices = html.indexOf('id="choices"'), toggle = html.indexOf('id="display-toggle"'), change = html.indexOf('id="change-set"');
@@ -26,7 +28,7 @@ test('Pictures is the default display and the toggle names the other display', (
 test('English display shows each stored English meaning; Pictures display shows each picture', () => {
   const items = [word(1), word(2), word(3)];
   for (const item of items) {
-    assert.equal(cardContent(item, { questionMode: 'picture', display: DISPLAY.PICTURES }), 'picture');
+    assert.equal(cardContent(item, { questionMode: 'picture', display: DISPLAY.ORIGINAL }), 'picture');
     assert.equal(cardContent(item, { questionMode: 'picture', display: DISPLAY.ENGLISH }), 'english');
   }
   assert.equal(promptFor(['picture', 'picture']), 'Listen, then tap the matching picture.');
@@ -64,7 +66,7 @@ test('the toggle is not a Listen tap and is locked during a Listening Break', ()
 
 test('display carries over to later questions and Build Again; a game from the setup screen starts with Pictures', () => {
   const app = read('tools/great-wall/app.mjs');
-  assert.match(app, /if \(!keepDisplay\) display = DISPLAY\.PICTURES;/);
+  assert.match(app, /if \(!keepDisplay\) display = DISPLAY\.ORIGINAL;/);
   assert.match(app, /\$\('build-again'\)\.addEventListener\('click', \(\) => startGame\(\{ keepDisplay: true \}\)\)/);
   assert.match(app, /\$\('start'\)\.addEventListener\('click', \(\) => \{\n  startGame\(\);/);
   // Every rendered question applies the current display.
@@ -72,7 +74,7 @@ test('display carries over to later questions and Build Again; a game from the s
   assert.match(render, /applyDisplay\(\);\n\}/);
 });
 
-test('a word without a picture stays playable and shows its English meaning, never an empty card', () => {
+test('a word without a picture stays playable: Chinese characters by default (as before), English in English display', () => {
   const pool = [word(1, { image: '' }), word(2), word(3), word(4)];
   const seen = new Set();
   for (let seed = 1; seed < 80; seed++) {
@@ -81,7 +83,8 @@ test('a word without a picture stays playable and shows its English meaning, nev
     assert.equal(question.mode, 'hanzi', 'no mix of pictures and text in one question');
     for (const key of question.options) {
       const item = pool.find(entry => entry.key === key);
-      for (const display of Object.values(DISPLAY)) assert.equal(cardContent(item, { questionMode: question.mode, display }), 'english');
+      assert.equal(cardContent(item, { questionMode: question.mode, display: DISPLAY.ORIGINAL }), 'chinese');
+      assert.equal(cardContent(item, { questionMode: question.mode, display: DISPLAY.ENGLISH }), 'english');
     }
     question.options.forEach(key => seen.add(key));
   }
@@ -100,12 +103,21 @@ test('a word without a picture stays playable and shows its English meaning, nev
   const used = new Set();
   for (let seed = 1; seed < 40; seed++) buildQuestion({ pool: sparse, targetKey: 'k2', choices: 2, random: seeded(seed * 104729), meaningKey: byMeaning }).options.forEach(key => used.add(key));
   assert(used.has('k1') && used.has('k3'));
+  assert.equal(promptFor(['chinese', 'chinese', 'chinese']), 'Listen, then tap the matching word.');
   assert.equal(promptFor(['english', 'english', 'english']), 'Listen, then tap the matching meaning.');
+  assert.equal(promptFor(['picture', 'chinese']), 'Listen, then tap the matching answer.');
+  assert.equal(originalContent('picture'), 'picture'); assert.equal(originalContent('hanzi'), 'chinese');
   // The catalogue never drops a word only because it has no picture.
   assert.doesNotMatch(read('tools/listening-core/vocabulary.mjs'), /if \(!item\.image\)|image\) continue/);
 });
 
-test('missing English keeps the picture; Chinese characters only when neither is available', () => {
+test('switching back restores each original; missing English keeps the original', () => {
+  const item = word(9);
+  for (const questionMode of ['picture', 'hanzi']) {
+    const original = cardContent(item, { questionMode, display: DISPLAY.ORIGINAL });
+    assert.equal(cardContent(item, { questionMode, display: DISPLAY.ENGLISH }), 'english');
+    assert.equal(cardContent(item, { questionMode, display: DISPLAY.ORIGINAL }), original);
+  }
   const noEnglish = word(1, { english: '' });
   assert.equal(cardContent(noEnglish, { questionMode: 'picture', display: DISPLAY.ENGLISH }), 'picture');
   assert.equal(cardContent(noEnglish, { questionMode: 'hanzi', display: DISPLAY.ENGLISH }), 'chinese');
@@ -168,7 +180,7 @@ test('long English meanings get a smaller, wrapping type size inside the same ca
   assert.match(css, /\.display-toggle\{[^}]*min-height:48px/);
 });
 
-test('no Chinese characters or Pinyin are added by the English display', () => {
+test('no Pinyin is shown; Chinese characters appear only as the original display of picture-less questions', () => {
   const app = read('tools/great-wall/app.mjs');
   const render = app.slice(app.indexOf('function renderChoices()'), app.indexOf('function applyDisplay()'));
   assert.doesNotMatch(render, /pinyin/i);

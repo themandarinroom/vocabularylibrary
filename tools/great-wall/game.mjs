@@ -32,7 +32,7 @@ export function createWallGame({ pool, level, random = Math.random, brokenImages
         question: buildQuestion({ pool, targetKey: picker.next(), choices, random, brokenImages, meaningKey }) });
       return 'placed';
     },
-    // A picture failed to load: show this question's options as text (English meanings) instead.
+    // A picture failed to load: show this question's options as Chinese characters instead.
     refreshMode() {
       if (state.phase === 'question') next({ question: Object.freeze({ ...state.question, mode: 'hanzi' }) });
     }
