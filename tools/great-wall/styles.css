@@ -97,6 +97,7 @@ select{width:100%;padding:13px 12px;background:#fff;border:1px solid #9bb6a9;bor
 /* Answer display (Pictures / English): an English meaning sits in the same card, centred, wrapping by word. */
 .choice .meaning{max-width:100%;font-size:22px;font-weight:750;line-height:1.2;text-align:center;color:var(--ink);overflow-wrap:break-word;hyphens:manual}
 .choice .meaning.medium{font-size:19px}.choice .meaning.long{font-size:16px}
+.choices:not(.mode-picture) .choice{display:grid;place-items:center}.choices:not(.mode-picture) .choice>*{grid-area:1/1}.choice .off{visibility:hidden}
 .display-toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;min-height:48px;min-width:176px;padding:8px 20px;border-radius:14px;border:2px solid #9ab5a5;background:var(--paper);color:var(--deep);font-size:16px;font-weight:750;line-height:1.2}
 .display-toggle:active{transform:translateY(1px)}
 @media(hover:hover) and (pointer:fine){.display-toggle:hover{border-color:var(--deep)}}

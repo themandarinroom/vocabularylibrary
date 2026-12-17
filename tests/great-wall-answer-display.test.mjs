@@ -178,6 +178,11 @@ test('long English meanings get a smaller, wrapping type size inside the same ca
   const css = read('tools/great-wall/styles.css');
   assert.match(css, /\.choice \.meaning\{max-width:100%;[^}]*text-align:center;[^}]*overflow-wrap:break-word/);
   assert.match(css, /\.display-toggle\{[^}]*min-height:48px/);
+  // Chinese-character cards size to their text: both texts keep their space so switching never resizes a card.
+  assert.match(css, /\.choices:not\(\.mode-picture\) \.choice\{display:grid;place-items:center\}\.choices:not\(\.mode-picture\) \.choice>\*\{grid-area:1\/1\}\.choice \.off\{visibility:hidden\}/);
+  assert.match(read('tools/great-wall/app.mjs'), /node\.classList\.toggle\('off', textCards && kind !== own\);/);
+  // Pictures are never cropped or stretched.
+  assert.match(css, /\.choice img\{[^}]*object-fit:contain/);
 });
 
 test('no Pinyin is shown; Chinese characters appear only as the original display of picture-less questions', () => {

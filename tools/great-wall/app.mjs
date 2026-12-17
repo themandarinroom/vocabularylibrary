@@ -189,12 +189,19 @@ function applyDisplay() {
   const items = question.options.map(key => entries.get(key)), ambiguous = ambiguousMeanings(items);
   const contents = items.map(item => cardContent(item, { questionMode: question.mode, display, ambiguous }));
   $('display-toggle').textContent = toggleLabel(display, items.map(() => originalContent(question.mode)));
+  // Picture cards have a fixed size, so the unused representation is removed from the layout. Chinese-character
+  // cards size to their text, so both texts keep their space (the unused one invisible): no layout shift.
+  const textCards = question.mode !== 'picture';
   document.querySelectorAll('#choices .choice').forEach((button, index) => {
     const kind = contents[index];
     button.dataset.shows = kind;
     button.querySelector('img')?.toggleAttribute('hidden', kind !== 'picture');
-    button.querySelector('.meaning')?.toggleAttribute('hidden', kind !== 'english');
-    button.querySelector('.hanzi')?.toggleAttribute('hidden', kind !== 'chinese');
+    for (const [selector, own] of [['.meaning', 'english'], ['.hanzi', 'chinese']]) {
+      const node = button.querySelector(selector);
+      if (!node) continue;
+      node.toggleAttribute('hidden', !textCards && kind !== own);
+      node.classList.toggle('off', textCards && kind !== own);
+    }
   });
   $('choices').classList.toggle('display-english', display === DISPLAY.ENGLISH);
   if (!$('listen').classList.contains('invite')) $('prompt').textContent = promptFor(contents);
