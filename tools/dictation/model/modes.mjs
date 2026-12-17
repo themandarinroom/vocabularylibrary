@@ -1,0 +1,45 @@
+// Dictation v0.1: the five Owner-confirmed modes (Phase A, 17 Dec 2026). Pure data; no DOM, audio or network.
+// Do not add modes without Owner approval.
+//
+// prompt: the language the student hears ('zh' = the Chinese word, 'en' = its English meaning).
+// parts:  what the student writes by hand; each part is self-assessed (mode 3 has two, both must be right).
+// needs:  the item fields a word must have to be used in this mode.
+
+const mode = m => Object.freeze({ ...m, parts: Object.freeze(m.parts), needs: Object.freeze(m.needs) });
+
+export const MODES = Object.freeze({
+  'zh-pinyin': mode({ id: 'zh-pinyin', number: 1, prompt: 'zh', parts: ['pinyin'], needs: ['pinyin'],
+    hear: 'Chinese', write: 'Pinyin', label: 'Listen in Chinese · write Pinyin',
+    learningIntention: 'I am learning to listen to Mandarin words and write them in Pinyin.',
+    successCriteria: 'I can listen to each word and write its Pinyin, then check my own answers.' }),
+  'zh-english': mode({ id: 'zh-english', number: 2, prompt: 'zh', parts: ['english'], needs: ['english'],
+    hear: 'Chinese', write: 'English', label: 'Listen in Chinese · write English',
+    learningIntention: 'I am learning to listen to Mandarin words and understand their meaning.',
+    successCriteria: 'I can listen to each word and write its English meaning, then check my own answers.' }),
+  'zh-pinyin-english': mode({ id: 'zh-pinyin-english', number: 3, prompt: 'zh', parts: ['pinyin', 'english'], needs: ['pinyin', 'english'],
+    hear: 'Chinese', write: 'Pinyin and English', label: 'Listen in Chinese · write Pinyin and English',
+    learningIntention: 'I am learning to listen to Mandarin words, write them in Pinyin and understand their meaning.',
+    successCriteria: 'I can listen to each word and write both its Pinyin and its English meaning, then check my own answers.' }),
+  'en-pinyin': mode({ id: 'en-pinyin', number: 4, prompt: 'en', parts: ['pinyin'], needs: ['english', 'pinyin'],
+    hear: 'English', write: 'Pinyin', label: 'Listen in English · write Pinyin',
+    learningIntention: 'I am learning to recall Mandarin words in Pinyin from their English meaning.',
+    successCriteria: 'I can listen to an English word and write the Mandarin word in Pinyin, then check my own answers.' }),
+  'en-hanzi': mode({ id: 'en-hanzi', number: 5, prompt: 'en', parts: ['hanzi'], needs: ['english'],
+    hear: 'English', write: 'Chinese characters', label: 'Listen in English · write Chinese characters',
+    learningIntention: 'I am learning to recall and write Mandarin words in Chinese characters.',
+    successCriteria: 'I can listen to an English word and write the Mandarin word in Chinese characters, then check my own answers.' })
+});
+export const MODE_ORDER = Object.freeze(Object.keys(MODES));
+export const DEFAULT_MODE = 'zh-pinyin';
+// The wording of learningIntention / successCriteria is a Phase A draft (D-16) awaiting the Owner.
+export const LEARNING_TEXT_STATUS = 'draft';
+
+// Writing time after the third playback (Owner brief §5): 5, 10 (default) or 15 seconds.
+export const WRITE_SECONDS = Object.freeze([5, 10, 15]);
+export const DEFAULT_WRITE_SECONDS = 10;
+// Students may choose one or two published vocabulary sets (Owner brief §3).
+export const MAX_SETS = 2;
+// Hard upper limit of the active session (Owner brief §6). Used by Phase C; listed here for the setup estimate.
+export const SESSION_MS = 15 * 60 * 1000;
+
+export const getMode = id => MODES[id] || null;
