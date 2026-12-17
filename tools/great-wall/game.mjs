@@ -3,13 +3,13 @@
 import { LEVELS, createTargetPicker, buildQuestion, answerQuestion } from '../listening-core/rounds.mjs';
 import { TARGET_BRICKS, legalSlots, placeStone, isComplete } from './wall.mjs';
 
-export function createWallGame({ pool, level, random = Math.random, brokenImages = new Set() }) {
+export function createWallGame({ pool, level, random = Math.random, brokenImages = new Set(), meaningKey = null }) {
   const choices = LEVELS[level]?.choices;
   if (!choices) throw new Error('Choose a difficulty level.');
   if (pool.length < choices) throw new Error(`${LEVELS[level].label} needs at least ${choices} different words.`);
   const picker = createTargetPicker(pool.map(item => item.key), random);
   let state = Object.freeze({ phase: 'question', level, placed: Object.freeze([]), correct: 0, attempts: 0,
-    round: 1, question: buildQuestion({ pool, targetKey: picker.next(), choices, random, brokenImages }) });
+    round: 1, question: buildQuestion({ pool, targetKey: picker.next(), choices, random, brokenImages, meaningKey }) });
   const next = patch => (state = Object.freeze({ ...state, ...patch }));
   return {
     get state() { return state; },
@@ -29,10 +29,10 @@ export function createWallGame({ pool, level, random = Math.random, brokenImages
       try { placed = placeStone(state.placed, slotId); } catch { return 'illegal'; }
       if (isComplete(placed)) { next({ phase: 'complete', placed, question: null }); return 'complete'; }
       next({ phase: 'question', placed, round: state.round + 1,
-        question: buildQuestion({ pool, targetKey: picker.next(), choices, random, brokenImages }) });
+        question: buildQuestion({ pool, targetKey: picker.next(), choices, random, brokenImages, meaningKey }) });
       return 'placed';
     },
-    // A picture failed to load: show this question's options as Chinese characters instead.
+    // A picture failed to load: show this question's options as text (English meanings) instead.
     refreshMode() {
       if (state.phase === 'question') next({ question: Object.freeze({ ...state.question, mode: 'hanzi' }) });
     }

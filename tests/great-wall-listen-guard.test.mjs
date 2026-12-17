@@ -78,5 +78,5 @@ test('the Listening Break looks and reads exactly like Bingo Solo', () => {
   assert.equal(block(read('tools/great-wall/index.html')), block(read('tools/bingo-board/index.html')));
   const css = f => read(f).split('\n').filter(l => /^\.(listen-break|break-card|break-count)/.test(l)).join('\n');
   assert.equal(css('tools/great-wall/styles.css'), css('tools/bingo-board/styles.css'));
-  assert.match(read('tools/great-wall/index.html'), /styles\.css\?v=gw-0\.2\.2/);
+  assert.match(read('tools/great-wall/index.html'), /styles\.css\?v=gw-0\.2\.3/);
 });

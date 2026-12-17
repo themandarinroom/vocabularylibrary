@@ -10,6 +10,7 @@ import { SLOTS } from './wall.mjs';
 import { REWARDS, assignBoxes, rewardById, VIDEO_SECONDS } from './rewards.mjs';
 // Bingo Solo's Production-accepted Listening Break guard, reused unchanged (no copy of its logic).
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
+import { DISPLAY, meaningKey, ambiguousMeanings, cardContent, promptFor, toggleLabel, meaningSize } from './answer-display.mjs';
 
 const $ = id => document.getElementById(id);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -23,6 +24,9 @@ let chosenSetIds = (params.get('set') || '').split(',').map(id => id.trim()).fil
 let pool = [], entries = new Map(), game = null, heardOnce = false, justPlaced = null, timers = [];
 const brokenImages = new Set();
 let boxes = [];
+// Answer display (Pictures / English): presentation only. Kept for the whole game and for Build Again;
+// a game started from the setup screen begins with Pictures.
+let display = DISPLAY.PICTURES;
 
 const later = (fn, ms) => { const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms); timers.push(id); return id; };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -148,7 +152,6 @@ function renderWall() {
 function renderChoices() {
   const { question } = game.state;
   $('choices').className = `choices count-${question.options.length} mode-${question.mode}`;
-  $('prompt').textContent = question.mode === 'picture' ? 'Listen, then tap the matching picture.' : 'Listen, then tap the matching word.';
   $('choices').replaceChildren(...question.options.map((key, index) => {
     const item = entries.get(key);
     const button = document.createElement('button');
@@ -156,19 +159,50 @@ function renderChoices() {
     const tried = question.wrong.includes(key);
     if (tried) button.classList.add('tried');
     button.disabled = tried || !heardOnce;
+    if (item.english) button.setAttribute('aria-label', `Answer ${index + 1}: ${item.english}`);
+    // Every card holds the representations it may show; the display toggle only shows or hides them.
     if (question.mode === 'picture') {
-      button.setAttribute('aria-label', `Answer ${index + 1}: ${item.english || 'picture'}`);
+      if (!item.english) button.setAttribute('aria-label', `Answer ${index + 1}: picture`);
       const image = document.createElement('img');
       image.src = item.image; image.alt = ''; image.decoding = 'async'; image.referrerPolicy = 'no-referrer'; image.draggable = false;
       image.addEventListener('error', () => { brokenImages.add(key); game.refreshMode(); renderChoices(); }, { once: true });
       button.append(image);
-    } else {
+    }
+    if (item.english) {
+      const meaning = document.createElement('span'); meaning.className = `meaning ${meaningSize(item.english)}`; meaning.textContent = item.english;
+      button.append(meaning);
+    }
+    if (question.mode !== 'picture') {
       const word = document.createElement('span'); word.className = 'hanzi'; word.lang = 'zh-Hans'; word.textContent = item.chinese;
       button.append(word);
     }
     button.addEventListener('click', () => answer(key));
     return button;
   }));
+  applyDisplay();
+}
+// Shows each card's picture, English meaning or (last resort) Chinese characters for the current display.
+// It never re-creates, reorders, enables or disables a card, so the question and its state are untouched.
+function applyDisplay() {
+  $('display-toggle').textContent = toggleLabel(display);
+  const question = game?.state.question;
+  if (!question) return;
+  const items = question.options.map(key => entries.get(key)), ambiguous = ambiguousMeanings(items);
+  const contents = items.map(item => cardContent(item, { questionMode: question.mode, display, ambiguous }));
+  document.querySelectorAll('#choices .choice').forEach((button, index) => {
+    const kind = contents[index];
+    button.dataset.shows = kind;
+    button.querySelector('img')?.toggleAttribute('hidden', kind !== 'picture');
+    button.querySelector('.meaning')?.toggleAttribute('hidden', kind !== 'english');
+    button.querySelector('.hanzi')?.toggleAttribute('hidden', kind !== 'chinese');
+  });
+  $('choices').classList.toggle('display-english', display === DISPLAY.ENGLISH);
+  if (!$('listen').classList.contains('invite')) $('prompt').textContent = promptFor(contents);
+}
+function toggleDisplay() {
+  if (!game || onBreak()) return;
+  display = display === DISPLAY.ENGLISH ? DISPLAY.PICTURES : DISPLAY.ENGLISH;
+  applyDisplay();
 }
 function renderGame() {
   const { state } = game;
@@ -219,13 +253,14 @@ function placeStone(slotId) {
   }, ADVANCE_MS);
 }
 
-function startGame() {
+function startGame({ keepDisplay = false } = {}) {
   const level = supportedLevel(pool.length, chosenLevel);
   if (!level || onBreak()) return;
   clearTimers(); stopAudio(); closeViewer(false);
-  try { game = createWallGame({ pool, level, brokenImages }); }
+  try { game = createWallGame({ pool, level, brokenImages, meaningKey: item => meaningKey(item.english) }); }
   catch (error) { $('config-status').textContent = error.message; return; }
   entries = new Map(pool.map(item => [item.key, item]));
+  if (!keepDisplay) display = DISPLAY.PICTURES;
   heardOnce = false; justPlaced = null; boxes = assignBoxes();
   $('scene').querySelector('.celebration').setAttribute('hidden', '');
   $('scene').classList.remove('done');
@@ -351,11 +386,13 @@ $('listen').addEventListener('click', () => {
   if (verdict === 'break') { startBreak(); return; }
   if (verdict === 'blocked') return;
   $('listen').classList.remove('invite');
-  if (!heardOnce) $('prompt').textContent = game.state.question.mode === 'picture' ? 'Listen, then tap the matching picture.' : 'Listen, then tap the matching word.';
+  if (!heardOnce) applyDisplay();
   if (!audioBusy()) player.play(entries.get(game.state.question.targetKey)); // an overlapping request is ignored
 });
 $('change-set').addEventListener('click', () => { if (onBreak()) return; clearTimers(); stopAudio(); game = null; $('game').hidden = true; $('setup').hidden = false; $('start').focus(); });
-$('build-again').addEventListener('click', startGame); // Same set and level; new words order, new box mapping.
+$('build-again').addEventListener('click', () => startGame({ keepDisplay: true })); // Same set and level and display; new words order, new box mapping.
+// Not a Listen tap: never counted by the Listening Break guard, never plays or stops audio.
+$('display-toggle').addEventListener('click', toggleDisplay);
 window.addEventListener('pagehide', () => { clearTimers(); stopAudio(); });
 
 // Listening Break (same overlay, wording and timing as Bingo Solo): audio stops and every control is blocked;
