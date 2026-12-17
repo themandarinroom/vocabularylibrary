@@ -1,4 +1,4 @@
-// Build the Great Wall v0.2 — Solo listening game. No sign-in, no saving, no writes.
+// Build the Great Wall v0.2.1 — Solo listening game. No sign-in, no saving, no writes.
 import { loadCatalogueWithTimeout, loadVoice } from '../listening-core/library.mjs';
 import { listeningPool, yearLabel } from '../listening-core/vocabulary.mjs';
 import { LEVELS, LEVEL_ORDER, levelAvailability, supportedLevel, MIN_POOL } from '../listening-core/rounds.mjs';
@@ -10,7 +10,7 @@ import { SLOTS } from './wall.mjs';
 import { REWARDS, assignBoxes, rewardById, VIDEO_SECONDS } from './rewards.mjs';
 // Bingo Solo's Production-accepted Listening Break guard, reused unchanged (no copy of its logic).
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
-import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, promptFor, toggleLabel, meaningSize } from './answer-display.mjs';
+import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, toggleLabel, meaningSize } from './answer-display.mjs';
 
 const $ = id => document.getElementById(id);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -136,7 +136,7 @@ async function refreshCatalogue() {
 /* ---------- Game ---------- */
 const sceneStones = () => $('scene').querySelector('.stones');
 function feedback(message, kind = '') { $('feedback').textContent = message; $('feedback').className = `feedback ${kind}`; }
-function enableChoices() { heardOnce = true; document.querySelectorAll('#choices .choice').forEach(button => { if (!button.classList.contains('tried')) button.disabled = false; }); }
+function enableChoices() { heardOnce = true; document.querySelectorAll('#choices .choice').forEach(button => { button.disabled = false; }); }
 
 function renderProgress() {
   const placed = game.state.placed.length;
@@ -156,9 +156,9 @@ function renderChoices() {
     const item = entries.get(key);
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'choice'; button.dataset.key = key;
-    const tried = question.wrong.includes(key);
-    if (tried) button.classList.add('tried');
-    button.disabled = tried || !heardOnce;
+    // A wrong choice is never marked, faded or disabled: every card stays available, so the answer cannot be
+    // found by elimination.
+    button.disabled = !heardOnce;
     if (item.english) button.setAttribute('aria-label', `Answer ${index + 1}: ${item.english}`);
     // Every card holds the representations it may show; the display toggle only shows or hides them.
     if (question.mode === 'picture') {
@@ -204,7 +204,6 @@ function applyDisplay() {
     }
   });
   $('choices').classList.toggle('display-english', display === DISPLAY.ENGLISH);
-  if (!$('listen').classList.contains('invite')) $('prompt').textContent = promptFor(contents);
 }
 // Visible text is the display it switches to ("English"); the accessible name keeps the action ("Show English").
 function setToggleLabel(label) { $('display-toggle').textContent = label; $('display-toggle').setAttribute('aria-label', `Show ${label}`); }
@@ -233,10 +232,10 @@ function answer(key) {
     document.querySelector(`#choices [data-key="${CSS.escape(key)}"]`)?.classList.add('right');
     document.querySelectorAll('#choices .choice').forEach(button => { button.disabled = true; });
     later(() => { renderGame(); focusFirstSlot(); }, reducedMotion() ? 250 : 700);
-  } else if (outcome === 'incorrect') {
-    feedback('Not quite. Listen again and try another one.', 'incorrect');
-    renderChoices();
-    if (!reducedMotion()) document.querySelector(`#choices [data-key="${CSS.escape(key)}"]`)?.classList.add('shake');
+  } else if (outcome === 'incorrect' || outcome === 'repeat') {
+    // No message and no lasting mark: the card only gives its existing brief shake, then looks exactly as before.
+    const card = document.querySelector(`#choices [data-key="${CSS.escape(key)}"]`);
+    if (card && !reducedMotion()) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
   }
 }
 let lastInput = 'pointer';
@@ -278,7 +277,6 @@ function startGame({ keepDisplay = false } = {}) {
   $('game').hidden = false;
   feedback(''); $('audio-status').textContent = '';
   renderGame(); prepareAudio();
-  $('prompt').textContent = 'Tap Listen to hear your first word.';
   $('listen').classList.add('invite');
   $('game-title').focus({ preventScroll: true });
 }
@@ -395,7 +393,6 @@ $('listen').addEventListener('click', () => {
   if (verdict === 'break') { startBreak(); return; }
   if (verdict === 'blocked') return;
   $('listen').classList.remove('invite');
-  if (!heardOnce) applyDisplay();
   if (!audioBusy()) player.play(entries.get(game.state.question.targetKey)); // an overlapping request is ignored
 });
 $('change-set').addEventListener('click', () => { if (onBreak()) return; clearTimers(); stopAudio(); game = null; $('game').hidden = true; $('setup').hidden = false; $('start').focus(); });

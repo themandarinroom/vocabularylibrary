@@ -33,14 +33,6 @@ export function cardContent(item, { questionMode, display, ambiguous = new Set()
   return item.english && !ambiguous.has(item.key) ? 'english' : original;
 }
 
-export function promptFor(contents) {
-  const kinds = new Set(contents);
-  if (kinds.size === 1 && kinds.has('picture')) return 'Listen, then tap the matching picture.';
-  if (kinds.size === 1 && kinds.has('english')) return 'Listen, then tap the matching meaning.';
-  if (kinds.size === 1 && kinds.has('chinese')) return 'Listen, then tap the matching word.';
-  return 'Listen, then tap the matching answer.';
-}
-
 // The button names the display it switches to (visible text; its accessible name is "Show <label>").
 // Back from English it names the original: Pictures, Chinese, or Original when a question's choices use both.
 export function toggleLabel(display, originals = []) {

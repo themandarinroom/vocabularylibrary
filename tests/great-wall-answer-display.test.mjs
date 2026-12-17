@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, promptFor, toggleLabel, meaningSize } from '../tools/great-wall/answer-display.mjs';
+import { DISPLAY, meaningKey, ambiguousMeanings, originalContent, cardContent, toggleLabel, meaningSize } from '../tools/great-wall/answer-display.mjs';
 import { createWallGame } from '../tools/great-wall/game.mjs';
 import { buildQuestion } from '../tools/listening-core/rounds.mjs';
 
@@ -33,8 +33,6 @@ test('English display shows each stored English meaning; Pictures display shows 
     assert.equal(cardContent(item, { questionMode: 'picture', display: DISPLAY.ORIGINAL }), 'picture');
     assert.equal(cardContent(item, { questionMode: 'picture', display: DISPLAY.ENGLISH }), 'english');
   }
-  assert.equal(promptFor(['picture', 'picture']), 'Listen, then tap the matching picture.');
-  assert.equal(promptFor(['english', 'english']), 'Listen, then tap the matching meaning.');
 });
 
 test('the stored English text is shown as is (no rewriting of case or punctuation)', () => {
@@ -105,9 +103,6 @@ test('a word without a picture stays playable: Chinese characters by default (as
   const used = new Set();
   for (let seed = 1; seed < 40; seed++) buildQuestion({ pool: sparse, targetKey: 'k2', choices: 2, random: seeded(seed * 104729), meaningKey: byMeaning }).options.forEach(key => used.add(key));
   assert(used.has('k1') && used.has('k3'));
-  assert.equal(promptFor(['chinese', 'chinese', 'chinese']), 'Listen, then tap the matching word.');
-  assert.equal(promptFor(['english', 'english', 'english']), 'Listen, then tap the matching meaning.');
-  assert.equal(promptFor(['picture', 'chinese']), 'Listen, then tap the matching answer.');
   assert.equal(originalContent('picture'), 'picture'); assert.equal(originalContent('hanzi'), 'chinese');
   // The catalogue never drops a word only because it has no picture.
   assert.doesNotMatch(read('tools/listening-core/vocabulary.mjs'), /if \(!item\.image\)|image\) continue/);
@@ -123,7 +118,6 @@ test('switching back restores each original; missing English keeps the original'
   const noEnglish = word(1, { english: '' });
   assert.equal(cardContent(noEnglish, { questionMode: 'picture', display: DISPLAY.ENGLISH }), 'picture');
   assert.equal(cardContent(noEnglish, { questionMode: 'hanzi', display: DISPLAY.ENGLISH }), 'chinese');
-  assert.equal(promptFor(['picture', 'picture']), 'Listen, then tap the matching picture.');
 });
 
 test('identical English meanings are never offered together when the pool allows it', () => {
@@ -194,4 +188,30 @@ test('no Pinyin is shown; Chinese characters appear only as the original display
   const render = app.slice(app.indexOf('function renderChoices()'), app.indexOf('function applyDisplay()'));
   assert.doesNotMatch(render, /pinyin/i);
   assert.match(render, /if \(question\.mode !== 'picture'\) \{\n      const word = document\.createElement\('span'\); word\.className = 'hanzi'/);
+});
+
+test('v0.2.1: no instruction text under Listen in any display', () => {
+  const html = read('tools/great-wall/index.html'), app = read('tools/great-wall/app.mjs');
+  assert.doesNotMatch(html, /id="prompt"/);
+  const question = html.slice(html.indexOf('<div id="question-area">'), html.indexOf('<div id="place-area"'));
+  assert.doesNotMatch(question, /<p\b/, 'nothing but Listen, the cards and the toggle');
+  assert.doesNotMatch(app, /\$\('prompt'\)|matching (picture|meaning|word|answer)|Tap Listen to hear your first word/);
+});
+
+test('v0.2.1: a wrong answer shows no message and never marks, fades or disables a card', () => {
+  const app = read('tools/great-wall/app.mjs'), css = read('tools/great-wall/styles.css');
+  assert.doesNotMatch(app, /Not quite|'incorrect'\)|classList\.add\('tried'\)|tried/);
+  assert.doesNotMatch(css, /\.tried/);
+  const handler = app.slice(app.indexOf("} else if (outcome === 'incorrect' || outcome === 'repeat') {"), app.indexOf('let lastInput'));
+  for (const forbidden of ['feedback(', 'renderChoices', '.disabled', 'game.place', 'player.', 'later(']) assert(!handler.includes(forbidden), forbidden);
+  assert.match(app, /button\.disabled = !heardOnce;/);
+  assert.match(app, /button\.disabled = false; \}\); \}/, 'enableChoices enables every card');
+});
+
+test('v0.2.1 version metadata', () => {
+  const html = read('tools/great-wall/index.html');
+  assert.match(html, /<span class="phase-badge">v0\.2\.1 · Solo<\/span>/);
+  assert.match(html, /<span>Great Wall v0\.2\.1 · Dec 2026<\/span>/);
+  assert.match(read('tools/great-wall/app.mjs'), /^\/\/ Build the Great Wall v0\.2\.1 /);
+  assert.match(read('tools/great-wall/README.md'), /^# Build the Great Wall 听词筑长城 — v0\.2\.1 \(Solo\)/);
 });
