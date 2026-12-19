@@ -62,6 +62,9 @@ export function reduce(session, action) {
     case 'dictationDone':
       if (ended(session) || session.phase !== 'dictating') return session;
       return { ...session, phase: 'reveal-ready', cursor: { index: session.order.length } };
+    case 'stopDictation': // Finish early while dictating: the words already heard are still checked, inside the same 15 minutes
+      if (session.phase !== 'dictating' || !answerKeys(session).length) return session;
+      return { ...session, phase: 'reveal-ready', stoppedEarly: true };
     case 'showAnswers':
       return session.phase === 'reveal-ready' ? { ...session, phase: 'checking' } : session;
     case 'tick': { // provisional until confirmChecks
@@ -94,6 +97,9 @@ export function reduce(session, action) {
   }
 }
 
+// The words whose answers may be shown: all of them, or after finishing early only those heard in full or passed with Next.
+export const answerKeys = session => session.phase === 'dictating' || session.stoppedEarly
+  ? session.order.filter((key, i) => session.items[key].dictated || i < session.cursor.index) : [...session.order];
 export function initialCounts(session) {
   const count = { correct: 0, incorrect: 0, unassessed: 0 };
   for (const item of Object.values(session.items)) count[item.initial.status]++;

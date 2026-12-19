@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-d1">
+  <link rel="stylesheet" href="./styles.css?v=dictation-d2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -170,13 +170,13 @@
     <div id="confirm-finish" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
       <div class="confirm-card">
         <h2 id="confirm-title">Finish now?</h2>
-        <p>Your session ends now and you can make your Learning Summary. Words you have not checked are not marked wrong: they are shown as not assessed.</p>
+        <p id="confirm-text"></p>
         <div class="confirm-actions"><button id="confirm-yes" type="button" class="primary-button">Yes, finish now</button><button id="confirm-no" type="button" class="secondary-button">Keep going</button></div>
       </div>
     </div>
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-d1"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-d2"></script>
 </body>
 </html>

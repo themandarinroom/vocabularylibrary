@@ -6,7 +6,7 @@
 //  - one reusable audio element, unlocked by the Start Dictation tap, so later automatic plays are allowed on iPad;
 //  - the Owner's spoken hint after the Chinese word (他 → "male", 她 → "female").
 import { createAudioPlayer } from '../../listening-core/audio-player.mjs';
-import { speak, canSpeak, teacherRate } from './voices.mjs';
+import { speak, cancelSpeech, unlockSpeech, canSpeak, teacherRate } from './voices.mjs?v=dictation-d2';
 
 // 0.1 s of silence (8 kHz mono WAV), played inside the Start tap to unlock the shared audio element.
 export function silentWavUrl() {
@@ -49,7 +49,7 @@ export function createDictationPlayer({ loadVoice, log = () => {}, win = globalT
     // English prompts have no Teacher Voice; Chinese prompts look up the item's recording.
     getVoice: entry => entry.lang === 'en' ? '' : loadVoice(entry),
     playTeacherVoice, speakMandarin: speakPrompt, canUseAiVoice: () => canSpeak(win),
-    stopAi: () => { try { win.speechSynthesis?.cancel(); } catch {} },
+    stopAi: () => { try { cancelSpeech(win); } catch {} },
     onStatus: status => {
       log('status', { kind: status.kind });
       if (!pending) return;
@@ -80,7 +80,7 @@ export function createDictationPlayer({ loadVoice, log = () => {}, win = globalT
     unlock() {
       blocked = false;
       try { if (element) { element.src = silentWavUrl(); element.play()?.catch?.(() => {}); } } catch {}
-      try { if (canSpeak(win)) { const u = new win.SpeechSynthesisUtterance(' '); u.volume = 0; win.speechSynthesis.speak(u); } } catch {}
+      try { unlockSpeech(win); } catch {}
       log('unlock');
     },
     prepare(item, prompt) { base.prepare(entryFor(item, prompt)); },

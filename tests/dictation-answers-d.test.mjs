@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createSession, reduce, initialCounts, incorrectKeys, isExpired } from '../tools/dictation/model/session.mjs';
+import { createSession, reduce, initialCounts, incorrectKeys, answerKeys, isExpired } from '../tools/dictation/model/session.mjs';
 import { saveSession, loadSession } from '../tools/dictation/model/persist.mjs';
 import { answerCards } from '../tools/dictation/model/answers.mjs';
 import { MODE_ORDER, MODES } from '../tools/dictation/model/modes.mjs';
@@ -68,6 +68,21 @@ test('time up or finishing early while checking: ticked words count, the rest st
   assert.equal(reduce(ended, { type: 'confirmChecks', now: T0 + 60 }), ended); assert.equal(tick(ended, 'c', 'pinyin'), ended);
   const offered = reduce(s, { type: 'confirmChecks', now: T0 + 60 });
   assert.deepEqual(statuses(reduce(offered, { type: 'deadline' })), statuses(offered), 'confirmed results survive the deadline');
+});
+
+test('Finish early while dictating: the words already heard go on to answer checking', () => {
+  let s = createSession({ config: { setIds: ['x'], modeId: 'zh-pinyin', writeSeconds: 15 }, order: ['a', 'b', 'c', 'd', 'e'], seed: 1, now: T0 });
+  assert.equal(reduce(s, { type: 'stopDictation' }), s, 'nothing heard yet: there is nothing to check');
+  s = reduce(reduce(s, { type: 'dictated', key: 'a' }), { type: 'cursor', index: 1 }); // b is passed with Next
+  s = reduce(reduce(s, { type: 'cursor', index: 2 }), { type: 'dictated', key: 'c' });
+  s = reduce(reduce(s, { type: 'cursor', index: 3 }), { type: 'stopDictation' }); // d was only starting
+  assert.equal(s.phase, 'reveal-ready'); assert.deepEqual(answerKeys(s), ['a', 'b', 'c']);
+  assert.equal(s.clock.endedAt, null); assert.equal(s.clock.deadlineAt, T0 + LIMIT);
+  s = reduce(s, { type: 'showAnswers' }); assert.deepEqual(answerKeys(s), ['a', 'b', 'c']);
+  const done = reduce(tick(tick(s, 'a', 'pinyin'), 'c', 'pinyin'), { type: 'confirmChecks', now: T0 + 5 });
+  assert.equal(done.clock.endReason, 'checked'); assert.deepEqual(statuses(done), ['correct', 'unassessed', 'correct', 'unassessed', 'unassessed']);
+  assert.deepEqual(incorrectKeys(reduce(tick(s, 'a', 'pinyin'), { type: 'confirmChecks', now: T0 + 5 })), ['c']);
+  assert.deepEqual(answerKeys(atReveal()), ['a', 'b', 'c', 'd'], 'after a complete dictation every word is shown');
 });
 
 test('Change my ticks returns to the same ticks, only before review', () => {

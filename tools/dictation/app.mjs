@@ -4,19 +4,19 @@
 import { getSets } from '../listening-core/shared/js/vocabulary-store.js';
 import { loadVoice } from '../listening-core/library.mjs';
 import { createAudioPlayer } from '../listening-core/audio-player.mjs';
-import { canUseAiVoice, speakMandarin, playTeacherVoice } from '../listening-core/shared/js/audio.js';
+import { canUseAiVoice, playTeacherVoice } from '../listening-core/shared/js/audio.js';
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
 import { displayPinyin, displayHanzi, displayEnglish } from '../vocabulary-games-core/vocabulary.mjs';
 import { dictationCatalogue, buildPool, spokenPrompt, dictationOrder, newSeed } from './model/pool.mjs';
 import { MODES, WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
 import { createSequencer, REPETITIONS, TIMING } from './model/sequencer.mjs';
-import { createSession, reduce, dictatedCount, isExpired, initialCounts, incorrectKeys } from './model/session.mjs?v=dictation-d1';
-import { answerCards } from './model/answers.mjs';
+import { createSession, reduce, dictatedCount, isExpired, initialCounts, incorrectKeys, answerKeys } from './model/session.mjs?v=dictation-d2';
+import { answerCards } from './model/answers.mjs?v=dictation-d2';
 import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
-import { createDictationPlayer } from './audio/dictation-player.mjs';
-import { chooseVoice, voicesNow } from './audio/voices.mjs';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-d1';
+import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-d2';
+import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-d2';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-d2';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';
@@ -32,8 +32,9 @@ let selection = selectionFromParams(new URLSearchParams(location.search));
 export const DICTATION_BREAK_KEY = 'tmr-dictation-listen-break-until';
 const guard = createListenGuard({ config: { STORAGE_KEY: DICTATION_BREAK_KEY, ...globalThis.__TMR_LISTEN_GUARD_CONFIG__ } });
 let breakTimer = null, playingKey = null;
-const player = createAudioPlayer({ getVoice: loadVoice, canUseAiVoice, speakMandarin, playTeacherVoice,
-  stopAi: () => window.speechSynthesis?.cancel(),
+const player = createAudioPlayer({ getVoice: loadVoice, canUseAiVoice, playTeacherVoice,
+  speakMandarin: (text, callbacks) => speak(text, { lang: 'zh', ...callbacks }), // same voice and speed as the shared one
+  stopAi: () => cancelSpeech(),
   onStatus: status => {
     $('audio-status').textContent = status.message;
     if (status.kind === 'ready' || status.kind === 'error') markPlaying(null);
@@ -288,8 +289,8 @@ function startDictation() {
 const words = n => `${n} ${n === 1 ? 'word' : 'words'}`;
 const langOf = part => part === 'hanzi' ? ' lang="zh-Hans"' : part === 'pinyin' ? ' lang="zh-Latn-pinyin"' : '';
 function renderTickProgress() {
-  const parts = MODES[session.config.modeId].parts, total = session.order.length;
-  const done = session.order.filter(key => parts.every(part => session.items[key].initial.parts[part])).length;
+  const parts = MODES[session.config.modeId].parts, keys = answerKeys(session), total = keys.length;
+  const done = keys.filter(key => parts.every(part => session.items[key].initial.parts[part])).length;
   for (const card of document.querySelectorAll('#answer-list [data-card]')) card.classList.toggle('ticked', parts.every(part => session.items[card.dataset.card].initial.parts[part]));
   $('tick-progress').textContent = `${done} of ${total} correct`;
 }
@@ -298,7 +299,8 @@ function showAnswers() {
   const several = MODES[session.config.modeId].parts.length > 1;
   $('answers-help').textContent = `Look at your paper or whiteboard. Tick ${several ? 'each part' : 'each answer'} you wrote correctly. Words with ${several ? 'a missing tick' : 'no tick'} are kept for practice.`;
   $('answer-list').classList.toggle('several', several);
-  $('answer-list').innerHTML = answerCards(session.order.map(key => items.get(key)), session.config.modeId).map(card => `
+  const shown = new Set(answerKeys(session));
+  $('answer-list').innerHTML = answerCards(session.order.map(key => items.get(key)), session.config.modeId).filter(card => shown.has(card.key)).map(card => `
     <li class="answer-card" data-card="${esc(card.key)}"><span class="answer-number" aria-hidden="true">${card.number}</span>
       <div class="answer-body">
         ${card.parts.map(p => `<label class="answer-part"><input type="checkbox" data-key="${esc(card.key)}" data-part="${p.part}" ${session.items[card.key].initial.parts[p.part] ? 'checked' : ''} aria-label="Word ${card.number}, ${p.label}: ${esc(p.text)}. I wrote this correctly">
@@ -320,26 +322,28 @@ function showFinished() {
   stopClock(); run?.stop(); run = null; dplayer.cancel(); closeConfirm();
   const total = session.order.length, heard = dictatedCount(session), count = initialCounts(session);
   const open = session.phase !== 'ended';
-  const reason = !open ? session.clock.endReason : session.phase === 'review-offer' ? 'review-offer' : 'done';
+  const reason = !open ? session.clock.endReason : session.phase === 'review-offer' ? 'review-offer' : session.stoppedEarly ? 'stopped' : 'done';
   const titles = { done: 'All words done! <span lang="zh-Hans">全部完成！</span>', deadline: 'Time’s up <span lang="zh-Hans">时间到</span>',
-    'finished-early': 'You finished early', 'review-offer': 'Good checking! <span lang="zh-Hans">检查好了</span>',
+    'finished-early': 'You finished early', stopped: 'You finished early', 'review-offer': 'Good checking! <span lang="zh-Hans">检查好了</span>',
     mastered: 'Well done! <span lang="zh-Hans">太棒了！</span>', checked: 'Well done! <span lang="zh-Hans">太棒了！</span>' };
   const listened = heard === total ? `You listened to all ${words(total)}.` : `You listened to ${heard} of ${words(total)}.`;
   const notAssessed = count.unassessed ? ` ${words(count.unassessed)} not assessed.` : '';
-  const summaries = { done: listened, mastered: total === 1 ? 'You wrote the word correctly.' : `You wrote all ${words(total)} correctly.`,
+  const summaries = { done: listened, stopped: listened, mastered: total === 1 ? 'You wrote the word correctly.' : `You wrote all ${words(total)} correctly.`,
     checked: `You wrote ${words(count.correct)} correctly.${notAssessed}`,
     'review-offer': `${words(count.correct)} correct · ${words(count.incorrect)} to practise.${notAssessed}` };
   $('finished-title').innerHTML = titles[reason];
   $('finished-summary').textContent = summaries[reason] || `${listened}${count.correct ? ` You ticked ${words(count.correct)} as correct.` : ''}`;
   $('finished-next').textContent = reason === 'done' ? 'Your answers are ready to be revealed. Get your paper or whiteboard ready to check your work.'
+    : reason === 'stopped' ? 'Now check the words you have done. Get your paper or whiteboard ready.'
     : reason === 'review-offer' ? 'Would you like to practise these words now?'
     : 'Everything you have done is kept. Now make your Learning Summary.';
   const practise = incorrectKeys(session).map(key => items.get(key)).filter(Boolean);
   $('practise').hidden = !practise.length;
   $('practise-list').innerHTML = practise.map(item => `<li><strong lang="zh-Hans">${esc(displayHanzi(item.chinese))}</strong> <span lang="zh-Latn-pinyin">${esc(displayPinyin(item.pinyin))}</span> <span>${esc(displayEnglish(item.english))}</span></li>`).join('');
-  $('show-answers').hidden = reason !== 'done';
+  const reveal = reason === 'done' || reason === 'stopped';
+  $('show-answers').hidden = !reveal;
   $('start-review').hidden = $('change-ticks').hidden = reason !== 'review-offer';
-  $('make-summary').hidden = reason === 'done';
+  $('make-summary').hidden = reveal;
   $('make-summary').className = reason === 'review-offer' ? 'secondary-button' : 'primary-button';
   $('finished-clock').hidden = !open;
   for (const el of document.querySelectorAll('.js-time-warning')) el.hidden = true;
@@ -371,8 +375,21 @@ function restoreSession() {
   $('resume-title').focus({ preventScroll: true });
 }
 
-function finishEarly() { run?.stop(); dplayer.cancel(); commit({ type: 'finishEarly', now: Date.now() }); closeConfirm(); showFinished(); }
-function openConfirm() { run?.pause(); $('confirm-finish').hidden = false; $('confirm-no').focus(); }
+// While dictating, finishing early goes on to the answers of the words already heard; otherwise it ends the session.
+const wordsToCheck = () => session.phase === 'dictating' ? answerKeys(session).length : 0;
+function finishEarly() {
+  tickClock(); // a deadline that has just passed wins
+  if (!session || session.phase === 'ended') return;
+  run?.stop(); dplayer.cancel();
+  commit(wordsToCheck() ? { type: 'stopDictation' } : { type: 'finishEarly', now: Date.now() });
+  closeConfirm(); showFinished();
+}
+function openConfirm() {
+  run?.pause();
+  const n = wordsToCheck();
+  $('confirm-text').textContent = n ? `The listening stops now. Next, you can check ${n === 1 ? 'the first word' : `the first ${words(n)}`}. The other words are not marked wrong: they are shown as not assessed.`
+    : 'Your session ends now and you can make your Learning Summary. Words you have not checked are not marked wrong: they are shown as not assessed.';
+  $('confirm-finish').hidden = false; $('confirm-no').focus(); }
 function closeConfirm() { $('confirm-finish').hidden = true; }
 
 // ---------- Events ----------
