@@ -146,8 +146,13 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
 .listening-visual.live span{background:var(--deep);animation:wave 1s ease-in-out infinite}
 .listening-visual.live span:nth-child(2){animation-delay:.12s}.listening-visual.live span:nth-child(3){animation-delay:.24s}.listening-visual.live span:nth-child(4){animation-delay:.36s}.listening-visual.live span:nth-child(5){animation-delay:.48s}
 @keyframes wave{50%{height:60px}}
-.write-visual{display:flex;justify-content:center;margin:0 0 12px}
-.countdown{--left:1;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--yellow) calc(var(--left) * 360deg),#f1efe6 0);position:relative}
+.write-visual{display:flex;justify-content:center;align-items:center;gap:14px 26px;margin:0 0 12px}
+.write-prompt{margin:0;text-align:left}
+.write-prompt-label{display:block;font-size:18px;font-weight:750;color:var(--muted);margin-bottom:6px}
+.write-parts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.write-parts strong{font-size:28px;line-height:1.2;padding:6px 16px;border-radius:14px;border:2px solid var(--deep);background:#e4f1e5;color:var(--deep)}
+.write-plus{font-size:24px;font-weight:800;color:var(--muted)}
+.countdown{--left:1;flex-shrink:0;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--yellow) calc(var(--left) * 360deg),#f1efe6 0);position:relative}
 .countdown::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--paper)}
 .countdown span{position:relative;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums}
 .step-text{font-size:22px;font-weight:750;margin:0;min-height:34px}
@@ -160,4 +165,4 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
 .confirm-actions{display:grid;gap:10px;margin-top:16px}
 .diagnostics{max-width:760px;margin:10px auto 30px;padding:0 20px;font-size:12px}
 .diagnostics pre{white-space:pre-wrap;max-height:320px;overflow:auto;background:#f6f7f4;border:1px solid var(--line);border-radius:10px;padding:10px}
-@media(max-width:600px){.dictation-screen{padding:12px 14px 24px}.session-time{font-size:18px}.word-progress{margin-left:0}}
+@media(max-width:600px){.dictation-screen{padding:12px 14px 24px}.session-time{font-size:18px}.word-progress{margin-left:0}.write-visual{flex-direction:column}.write-prompt{text-align:center}.write-parts{justify-content:center;gap:6px}.write-parts strong{font-size:22px;padding:5px 11px}}

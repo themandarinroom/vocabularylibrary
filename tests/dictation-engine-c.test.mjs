@@ -213,4 +213,8 @@ test('reuse and safety: shared audio player, no guard calls for scheduled playba
   assert(app.includes('Math.min(SESSION_MS, Number(TEST.sessionMs) || SESSION_MS)'));
   assert(app.includes('dplayer.unlock();\n  const pool'), 'audio is unlocked inside the tap that starts the session');
   assert(app.includes("$('start').addEventListener('click', openReady)") && app.includes("$('ready-start').addEventListener('click', startDictation)"), 'the reminder page comes before the clock starts');
+  const html = fs.readFileSync(new URL('../tools/dictation/index.html', import.meta.url), 'utf8');
+  const writeVisual = html.slice(html.indexOf('id="write-visual"'), html.indexOf('id="step-text"'));
+  assert(writeVisual.includes('id="countdown"') && writeVisual.includes('id="write-parts"'), 'what to write is shown beside the countdown');
+  assert(app.includes("show('dictation'); renderWritePrompt();") && app.includes('MODES[session.config.modeId].write'), 'the reminder follows the session mode, also after a refresh');
 });

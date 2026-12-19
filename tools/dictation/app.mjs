@@ -8,14 +8,14 @@ import { canUseAiVoice, speakMandarin, playTeacherVoice } from '../listening-cor
 import { createListenGuard } from '../bingo-board/listen-guard.mjs';
 import { displayPinyin, displayHanzi, displayEnglish } from '../vocabulary-games-core/vocabulary.mjs';
 import { dictationCatalogue, buildPool, spokenPrompt, dictationOrder, newSeed } from './model/pool.mjs';
-import { WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
+import { MODES, WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
 import { createSequencer, REPETITIONS, TIMING } from './model/sequencer.mjs';
 import { createSession, reduce, dictatedCount, isExpired } from './model/session.mjs';
 import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
 import { createDictationPlayer } from './audio/dictation-player.mjs';
 import { chooseVoice, voicesNow } from './audio/voices.mjs';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-c4';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-c5';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';
@@ -212,6 +212,10 @@ function onDeadline() {
 }
 
 // ----- Dictation screen -----
+// Beside the countdown: what to write in the chosen Practice Mode (students forget which one they picked).
+function renderWritePrompt() {
+  $('write-parts').innerHTML = MODES[session.config.modeId].write.split(' + ').map(part => `<strong>${esc(part)}</strong>`).join(' <span class="write-plus">+</span> ');
+}
 function renderStep(state) {
   const total = session.order.length;
   $('word-progress').textContent = `Word ${Math.min(state.index + 1, total)} of ${total}`;
@@ -245,7 +249,7 @@ function renderStep(state) {
 }
 
 function enterDictation(index) {
-  show('dictation');
+  show('dictation'); renderWritePrompt();
   $('dictation-title').focus({ preventScroll: true });
   startClock();
   run = createSequencer({ count: session.order.length, writeMs: session.config.writeSeconds * 1000, timing: SEQ_TIMING,
