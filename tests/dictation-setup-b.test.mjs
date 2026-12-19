@@ -24,12 +24,12 @@ const RAW = [
 const { sets } = dictationCatalogue(RAW);
 
 test('exactly the Owner-confirmed practice modes, in order, with their answer parts', () => {
-  assert.deepEqual(MODE_ORDER, ['zh-pinyin', 'zh-hanzi', 'zh-pinyin-english', 'zh-hanzi-english', 'en-pinyin', 'en-hanzi']);
+  assert.deepEqual(MODE_ORDER, ['zh-pinyin', 'zh-hanzi', 'zh-english', 'zh-pinyin-english', 'zh-hanzi-english', 'en-pinyin', 'en-hanzi']);
   assert.deepEqual(MODE_ORDER.map(id => [MODES[id].number, MODES[id].prompt, MODES[id].parts.join('+')]),
-    [[1, 'zh', 'pinyin'], [2, 'zh', 'hanzi'], [3, 'zh', 'pinyin+english'], [4, 'zh', 'hanzi+english'], [5, 'en', 'pinyin'], [6, 'en', 'hanzi']]);
+    [[1, 'zh', 'pinyin'], [2, 'zh', 'hanzi'], [3, 'zh', 'english'], [4, 'zh', 'pinyin+english'], [5, 'zh', 'hanzi+english'], [6, 'en', 'pinyin'], [7, 'en', 'hanzi']]);
   const writes = hear => MODE_ORDER.filter(id => MODES[id].hear === hear).map(id => MODES[id].write);
-  assert.deepEqual(writes('Chinese'), ['Pinyin', 'Hanzi', 'Pinyin + English', 'Hanzi + English']);
-  assert.deepEqual(writes('English'), ['Pinyin', 'Hanzi']);
+  assert.deepEqual(writes('Chinese'), ['Pinyin', 'Hanzi', 'English', 'Pinyin + English', 'Hanzi + English']);
+  assert.deepEqual(writes('English'), ['Pinyin', 'Hanzi'], 'hearing English never offers writing English');
   for (const id of MODE_ORDER) { assert(Object.isFrozen(MODES[id])); assert(MODES[id].learningIntention && MODES[id].successCriteria); }
   assert.equal(DEFAULT_MODE, 'zh-pinyin');
   assert.deepEqual(WRITE_SECONDS, [10, 15, 20]); assert.equal(DEFAULT_WRITE_SECONDS, 15);
@@ -150,7 +150,9 @@ test('Practice Mode menus: changing Hear keeps the written answer where it exist
   assert.equal(modeForHear('English', 'zh-hanzi-english'), 'en-hanzi');
   assert.equal(modeForHear('Chinese', 'en-hanzi'), 'zh-hanzi');
   assert.equal(modeForHear('Chinese', 'zh-hanzi-english'), 'zh-hanzi-english');
-  assert.equal(normaliseSelection(sets, { modeId: 'zh-english' }).modeId, 'zh-pinyin', 'a link to the removed mode opens with the default');
+  assert.equal(modeForHear('English', 'zh-english'), 'en-pinyin', 'English only is not available after hearing English');
+  assert.equal(normaliseSelection(sets, { modeId: 'zh-english' }).modeId, 'zh-english');
+  assert.equal(normaliseSelection(sets, { modeId: 'en-english' }).modeId, 'zh-pinyin', 'an unknown mode opens with the default');
 });
 
 test('setup view: readiness, counts per mode, estimate and the start payload', () => {
@@ -160,7 +162,7 @@ test('setup view: readiness, counts per mode, estimate and the start payload', (
   assert.equal(v.ready, true);
   assert.deepEqual(v.start, { setIds: ['year3-numbers', 'year3-numbers-ii'], modeId: 'zh-pinyin-english', writeSeconds: 15 });
   assert.equal(v.duplicates, 1);
-  assert.deepEqual(v.modes.map(m => m.usable), [6, 7, 5, 6, 5, 6]);
+  assert.deepEqual(v.modes.map(m => m.usable), [6, 7, 6, 5, 6, 5, 6]);
   assert.equal(v.modes.find(m => m.selected).modeId, 'zh-pinyin-english');
   const hidden = setupView(sets, { setIds: ['year5-countries'], years: [3] });
   assert.deepEqual(hidden.hiddenSelected.map(s => s.id), ['year5-countries'], 'a chosen set stays chosen when filtered out');
