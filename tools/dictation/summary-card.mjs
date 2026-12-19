@@ -2,7 +2,7 @@
 // learning record. The shared card says "Completed ✓" and "Matches N of N", which would be untrue here, so Dictation
 // draws its own content and imports the shared parts unchanged (Owner-approved option B). No pictures, so no CORS.
 import { CARD, DEFAULT_FORMAT, wrapLines } from '../learning-record-export/card.mjs';
-import { summaryRows } from './model/summary.mjs?v=dictation-h1';
+import { summaryRows } from './model/summary.mjs?v=dictation-h2';
 
 const { width: W, height: H, margin: M, textWidth: TW } = CARD;
 const FOOTER = H - M - 40;

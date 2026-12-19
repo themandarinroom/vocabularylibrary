@@ -4,7 +4,7 @@ import { displayPinyin, displayHanzi, displayEnglish } from '../../vocabulary-ga
 import { formatDuration } from '../../learning-record/record.mjs';
 import { getMode } from './modes.mjs';
 import { timeSpentMs } from './clock.mjs';
-import { finalState } from './session.mjs?v=dictation-h1';
+import { finalState } from './session.mjs?v=dictation-h2';
 
 export const SUMMARY_STATEMENT = 'This summary records the student’s own self-assessment of handwritten answers during a timed Dictation session.'; // D-17 draft
 export const SELF_ASSESSMENT_NOTE = 'Self-assessment: the student checked their own handwritten answers.';
