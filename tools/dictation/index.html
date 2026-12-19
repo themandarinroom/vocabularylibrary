@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Dictation · The Mandarin Room</title>
+  <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css?v=dictation-h1">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to Dictation</a>
+  <header class="tool-header tmr-unified-header">
+    <div class="tmr-brand">
+      <a class="tmr-emblem-link" href="https://themandarinroom.au/" aria-label="The Mandarin Room home"><img class="tmr-emblem" src="../../assets/brand/emblem-header.png" width="56" height="53" alt=""></a>
+      <span class="tmr-brand-text">
+        <a class="tmr-home-link" href="https://themandarinroom.au/">The Mandarin Room</a>
+        <span class="tmr-app-row"><a class="tmr-app-link" href="https://themandarinroom.au/#/activities/listening-games">Listening Masters</a><span class="tmr-app-current">Dictation</span></span>
+      </span>
+    </div>
+    <span class="phase-badge">v0.1 · Solo</span>
+  </header>
+  <main id="main">
+    <p id="boot-status" class="notice" role="status">Starting Dictation… If this does not finish, check your connection and reload this page.</p>
+    <button id="boot-retry" type="button" class="secondary-button" hidden>Reload page</button>
+
+    <section id="setup" class="setup-screen" aria-labelledby="setup-title">
+      <h1 id="setup-title" class="sr-only">Dictation <span lang="zh-Hans">听写</span></h1>
+
+      <div class="setup-grid">
+        <section class="panel words-panel" aria-labelledby="set-title">
+          <div class="panel-heading"><span class="step">1</span><h2 id="set-title">Choose 1 or 2 sets</h2></div>
+          <div class="panel-body">
+            <div id="year-filter" class="year-filter" role="group" aria-label="Year level"></div>
+            <div id="set-picker" class="set-grid" role="group" aria-labelledby="set-title" aria-busy="true"><p class="help">Loading…</p></div>
+            <p id="set-refused" class="notice warning" role="alert" hidden></p>
+            <div id="load-problem" class="load-problem" hidden><p id="load-status" class="notice warning" role="status"></p><button id="reload" type="button" class="text-button">Try again</button></div>
+          </div>
+        </section>
+
+        <section class="panel mode-panel" aria-labelledby="mode-title">
+          <div class="panel-heading"><span class="step">2</span><h2 id="mode-title">Practice Mode</h2></div>
+          <div class="panel-body">
+            <div class="mode-selects">
+              <label class="select-field"><span class="field-label">Hear</span><select id="mode-hear" name="hear"></select></label>
+              <label class="select-field"><span class="field-label">Write</span><select id="mode-write" name="mode"></select></label>
+            </div>
+            <fieldset id="write-time" class="write-time"><legend class="field-label">Writing time (seconds)</legend></fieldset>
+          </div>
+        </section>
+
+        <section class="panel start-panel" aria-label="Start">
+          <div id="chosen-sets" class="chosen-sets"></div>
+          <div class="start-line">
+            <p id="config-status" class="config-status" role="status">Choose one or two sets to begin.</p>
+            <button id="browse" type="button" class="text-button" hidden>See the words</button>
+          </div>
+          <div id="exclusions" class="help"></div>
+          <p id="time-note" class="help" hidden></p>
+          <button id="start" type="button" class="primary-button" disabled>Start Dictation <span lang="zh-Hans">开始听写</span></button>
+        </section>
+      </div>
+    </section>
+
+    <section id="ready-screen" class="setup-screen" aria-labelledby="ready-title" hidden>
+      <div class="panel center-panel"><div class="panel-body">
+        <h1 id="ready-title" tabindex="-1">Get ready to write</h1>
+        <div class="materials">
+          <div class="material"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="6" width="26" height="34" rx="3" fill="#fffdf8" stroke="#176a5a" stroke-width="2.5"/><path d="M14 15h16M14 22h16M14 29h10" stroke="#9bb6a9" stroke-width="2.5" stroke-linecap="round"/><path d="M33 40l9-19 4 2-9 19-5 2z" fill="#ffd85a" stroke="#8a6a12" stroke-width="2" stroke-linejoin="round"/></svg><strong>Paper and a pencil</strong></div>
+          <span class="material-or">or</span>
+          <div class="material"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="9" width="34" height="27" rx="3" fill="#fff" stroke="#176a5a" stroke-width="2.5"/><path d="M11 18c4-4 7 4 11 0s7 4 10 0" fill="none" stroke="#2b6cb0" stroke-width="2.5" stroke-linecap="round"/><rect x="31" y="34" width="14" height="5" rx="2.5" transform="rotate(-35 38 36)" fill="#2b6cb0"/></svg><strong>A mini whiteboard and marker</strong></div>
+        </div>
+        <button id="ready-start" type="button" class="primary-button">I’m ready <span lang="zh-Hans">准备好了</span></button>
+        <button id="ready-back" type="button" class="text-button">← Back</button>
+      </div></div>
+    </section>
+
+    <section id="browse-panel" class="browse-screen" aria-labelledby="browse-title" hidden>
+      <div class="browse-head">
+        <button id="browse-back" type="button" class="text-button">← Back to setup</button>
+        <h1 id="browse-title" tabindex="-1">Browse your words</h1>
+        <p class="help">Take your time: browsing is not timed. Tap Listen to hear a word.</p>
+      </div>
+      <section id="listening-break" class="listening-break-panel js-break" aria-labelledby="listening-break-title" hidden>
+        <h2 id="listening-break-title">Listening Break</h2>
+        <p>Take a short break from listening. You can still look at the words.</p>
+        <p class="listening-break-time"><span class="js-break-time">0:30</span></p>
+      </section>
+      <p id="audio-status" class="audio-status" role="status"></p>
+      <ol id="browse-list" class="browse-list"></ol>
+      <div class="browse-foot"><button id="browse-done" type="button" class="primary-button">I’m ready · back to setup</button></div>
+    </section>
+
+    <section id="resume-screen" class="setup-screen" aria-labelledby="resume-title" hidden>
+      <div class="panel center-panel"><div class="panel-body">
+        <h1 id="resume-title" tabindex="-1">Welcome back</h1>
+        <p id="resume-summary"></p>
+        <p class="help">Your session time kept running while the page was away. The current word starts again from its first reading.</p>
+        <button id="resume-continue" type="button" class="primary-button">Continue listening</button>
+        <button id="resume-new" type="button" class="text-button">Start a new dictation instead</button>
+      </div></div>
+    </section>
+
+    <section id="dictation" class="dictation-screen" aria-labelledby="dictation-title" hidden>
+      <h1 id="dictation-title" class="sr-only" tabindex="-1">Dictation</h1>
+      <div class="session-bar">
+        <span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span id="word-progress" class="word-progress" aria-live="polite">Word 1 of 1</span>
+        <button id="finish-early" type="button" class="text-button">Finish early</button>
+      </div>
+      <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+
+      <div class="dictation-stage">
+        <ol id="reps" class="reps" aria-label="Readings of this word">
+          <li data-rep="0"><span class="rep-dot" aria-hidden="true"></span>Normal</li>
+          <li data-rep="1"><span class="rep-dot" aria-hidden="true"></span>Slow</li>
+          <li data-rep="2"><span class="rep-dot" aria-hidden="true"></span>Normal</li>
+        </ol>
+        <div id="listening-visual" class="listening-visual" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div id="write-visual" class="write-visual" hidden>
+          <div id="countdown" class="countdown" role="timer" aria-label="Writing time left"><span id="countdown-text">10</span></div>
+          <p class="write-prompt"><span class="write-prompt-label">Write</span> <span id="write-parts" class="write-parts"></span></p>
+        </div>
+        <p id="step-text" class="step-text" role="status">Listen…</p>
+        <div id="trouble" class="trouble" hidden>
+          <p id="trouble-text" class="notice warning"></p>
+          <button id="trouble-retry" type="button" class="primary-button">Try again</button>
+        </div>
+        <button id="tap-continue" type="button" class="primary-button tap-continue" hidden>Tap to continue listening</button>
+      </div>
+
+      <div class="dictation-controls">
+        <button id="pause" type="button" class="secondary-button">Pause</button>
+        <button id="next" type="button" class="secondary-button">Next word →</button>
+      </div>
+      <p class="help center">Write each answer on your paper or whiteboard. Answers are shown only after the last word.</p>
+    </section>
+
+    <section id="answers" class="answers-screen" aria-labelledby="answers-title" hidden>
+      <div class="session-bar answers-bar">
+        <span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span id="tick-progress" class="word-progress" aria-live="polite"></span>
+        <button id="answers-finish" type="button" class="text-button">Finish early</button>
+      </div>
+      <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+      <h1 id="answers-title" tabindex="-1">Check your answers <span lang="zh-Hans">核对答案</span></h1>
+      <p id="answers-help" class="answers-help"></p>
+      <ol id="answer-list" class="answer-list"></ol>
+      <div class="browse-foot answers-foot"><button id="confirm-checks" type="button" class="primary-button">I’ve checked my answers</button></div>
+    </section>
+
+    <section id="review" class="dictation-screen" aria-labelledby="review-title" hidden>
+      <div class="session-bar answers-bar">
+        <span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span id="review-progress" class="word-progress"></span>
+        <button id="review-finish" type="button" class="text-button">Finish early</button>
+      </div>
+      <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+      <h1 id="review-title" class="review-title" tabindex="-1"></h1>
+      <div class="dictation-stage">
+        <ol id="review-steps" class="reps" aria-label="Steps for this word">
+          <li><span class="rep-dot" aria-hidden="true"></span>Choose</li>
+          <li><span class="rep-dot" aria-hidden="true"></span>Write</li>
+          <li><span class="rep-dot" aria-hidden="true"></span>Check</li>
+        </ol>
+        <p id="review-text" class="step-text" role="status"></p>
+        <div id="review-audio" class="review-audio">
+          <button id="review-listen" type="button" class="secondary-button"><span class="review-ear" aria-hidden="true">🔊</span> Listen again</button>
+          <p id="review-audio-status" class="help center" role="status"></p>
+          <section class="listening-break-panel js-break" aria-label="Listening Break" hidden>
+            <h2>Listening Break</h2><p>Listen again opens soon. You can keep working.</p>
+            <p class="listening-break-time"><span class="js-break-time">0:30</span></p>
+          </section>
+        </div>
+        <div id="review-choices" class="review-choices" hidden></div>
+        <p id="review-write" class="write-parts review-write" hidden></p>
+        <div id="review-answer" class="review-answer" hidden></div>
+        <div class="review-actions">
+          <button id="review-to-write" type="button" class="primary-button" hidden>Hide the answer and write it</button>
+          <button id="review-ready" type="button" class="primary-button" hidden>I’m ready to check</button>
+          <button id="review-yes" type="button" class="primary-button" hidden>I got it right</button>
+          <button id="review-no" type="button" class="secondary-button" hidden>Not yet</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="finished" class="setup-screen" aria-labelledby="finished-title" hidden>
+      <div class="panel center-panel"><div class="panel-body">
+        <div id="finished-clock" class="finished-clock" hidden><span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span></div>
+        <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+        <h1 id="finished-title" tabindex="-1"></h1>
+        <p id="finished-summary"></p>
+        <div id="practise" class="practise" hidden><p class="field-label">Words to practise</p><ul id="practise-list" class="practise-list"></ul></div>
+        <p id="finished-next" class="notice"></p>
+        <button id="start-review" type="button" class="primary-button" hidden>Practise these words</button>
+        <button id="show-answers" type="button" class="primary-button" hidden>Show Answers</button>
+        <button id="make-summary" type="button" class="primary-button" hidden>Make my Learning Summary</button>
+        <button id="change-ticks" type="button" class="text-button" hidden>← Change my ticks</button>
+        <button id="finished-new" type="button" class="text-button">Start a new dictation</button>
+      </div></div>
+    </section>
+
+    <div id="confirm-finish" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+      <div class="confirm-card">
+        <h2 id="confirm-title">Finish now?</h2>
+        <p id="confirm-text"></p>
+        <div class="confirm-actions"><button id="confirm-yes" type="button" class="primary-button">Yes, finish now</button><button id="confirm-no" type="button" class="secondary-button">Keep going</button></div>
+      </div>
+    </div>
+
+    <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
+  </main>
+  <section id="summary-panel" class="complete-panel" role="dialog" aria-modal="true" aria-labelledby="sp-title" hidden>
+    <div class="cp-card">
+      <div class="cp-head">
+        <h2 id="sp-title" tabindex="-1">My Learning Summary <span lang="zh-Hans">学习总结</span></h2>
+        <p id="sp-line"></p>
+      </div>
+      <div class="cp-body">
+        <div class="cp-form">
+          <p class="help">Add your name to your Learning Summary if you like. It stays on this device. Nothing is uploaded.</p>
+          <label class="cp-field">First name <span class="field-hint">optional</span><input id="sp-name" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+          <label class="cp-field">Class <span class="field-hint">optional</span><input id="sp-class" maxlength="20" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="cp-size"><legend>Size</legend>
+            <label><input type="radio" name="sp-size" value="A5" checked> A5 <span class="field-hint">standard</span></label>
+            <label><input type="radio" name="sp-size" value="A6"> A6 <span class="field-hint">compact</span></label>
+          </fieldset>
+          <button id="sp-save" type="button" class="primary-button" disabled>Save Learning Summary</button>
+          <p id="sp-status" class="cp-status" role="status"></p>
+          <button id="sp-retry" type="button" class="secondary-button" hidden>Try again</button>
+          <div id="sp-fallback" class="cp-fallback" hidden>
+            <p><strong>To save it to Photos:</strong> press and hold the picture below, then choose <em>Save to Photos</em>.</p>
+            <img id="sp-fallback-img" alt="Your Learning Summary">
+            <p class="help">On a computer you can also <a id="sp-download" href="#">download the picture</a> (it goes to your Downloads, not to Photos).</p>
+          </div>
+          <div class="cp-more">
+            <button id="sp-back" type="button" class="text-button">← Back to my results</button>
+            <button id="sp-new" type="button" class="text-button">Start a new dictation</button>
+          </div>
+        </div>
+        <figure class="cp-preview" hidden><img id="sp-preview" alt="Preview of your Learning Summary"><figcaption class="help">Learning Summary preview</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="./bootstrap.mjs?v=dictation-h1"></script>
+</body>
+</html>
