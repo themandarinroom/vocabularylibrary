@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-c6">
+  <link rel="stylesheet" href="./styles.css?v=dictation-d1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -105,11 +105,11 @@
     <section id="dictation" class="dictation-screen" aria-labelledby="dictation-title" hidden>
       <h1 id="dictation-title" class="sr-only" tabindex="-1">Dictation</h1>
       <div class="session-bar">
-        <span id="session-time" class="session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span id="session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span>
         <span id="word-progress" class="word-progress" aria-live="polite">Word 1 of 1</span>
         <button id="finish-early" type="button" class="text-button">Finish early</button>
       </div>
-      <p id="time-warning" class="notice warning time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+      <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
 
       <div class="dictation-stage">
         <ol id="reps" class="reps" aria-label="Readings of this word">
@@ -137,14 +137,32 @@
       <p class="help center">Write each answer on your paper or whiteboard. Answers are shown only after the last word.</p>
     </section>
 
+    <section id="answers" class="answers-screen" aria-labelledby="answers-title" hidden>
+      <div class="session-bar answers-bar">
+        <span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span id="tick-progress" class="word-progress" aria-live="polite"></span>
+        <button id="answers-finish" type="button" class="text-button">Finish early</button>
+      </div>
+      <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+      <h1 id="answers-title" tabindex="-1">Check your answers <span lang="zh-Hans">核对答案</span></h1>
+      <p id="answers-help" class="answers-help"></p>
+      <ol id="answer-list" class="answer-list"></ol>
+      <div class="browse-foot answers-foot"><button id="confirm-checks" type="button" class="primary-button">I’ve checked my answers</button></div>
+    </section>
+
     <section id="finished" class="setup-screen" aria-labelledby="finished-title" hidden>
       <div class="panel center-panel"><div class="panel-body">
+        <div id="finished-clock" class="finished-clock" hidden><span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span></div>
+        <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
         <h1 id="finished-title" tabindex="-1"></h1>
         <p id="finished-summary"></p>
+        <div id="practise" class="practise" hidden><p class="field-label">Words to practise</p><ul id="practise-list" class="practise-list"></ul></div>
         <p id="finished-next" class="notice"></p>
+        <button id="start-review" type="button" class="primary-button" hidden>Practise these words</button>
         <button id="show-answers" type="button" class="primary-button" hidden>Show Answers</button>
         <button id="make-summary" type="button" class="primary-button" hidden>Make my Learning Summary</button>
         <p id="phase-note" class="help" hidden></p>
+        <button id="change-ticks" type="button" class="text-button" hidden>← Change my ticks</button>
         <button id="finished-new" type="button" class="text-button">Start a new dictation</button>
       </div></div>
     </section>
@@ -159,6 +177,6 @@
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-c6"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-d1"></script>
 </body>
 </html>

@@ -164,3 +164,28 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
 .diagnostics{max-width:760px;margin:10px auto 30px;padding:0 20px;font-size:12px}
 .diagnostics pre{white-space:pre-wrap;max-height:320px;overflow:auto;background:#f6f7f4;border:1px solid var(--line);border-radius:10px;padding:10px}
 @media(max-width:600px){.dictation-screen{padding:12px 14px 24px}.session-time{font-size:18px}.word-progress{margin-left:0}.write-visual{flex-direction:column}.write-prompt{text-align:center}.write-parts{justify-content:center;gap:6px}.write-parts strong{font-size:22px;padding:5px 11px}}
+
+/* ---------- Answers (Phase D) ---------- */
+.answers-screen{max-width:1100px;margin:auto;padding:14px 20px 28px}
+.answers-bar{position:sticky;top:0;z-index:5;background:#fff;padding:8px 0}
+.answers-screen h1{font-size:clamp(26px,3.4vw,36px);margin:10px 0 6px}.answers-screen h1 span{display:inline-block;color:var(--red);margin-left:8px}
+.answers-help{font-size:17px;margin:0 0 14px}
+.answer-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.answer-list.several{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.answer-card{display:flex;gap:10px;padding:10px 12px;border:2px solid #d3e0d6;border-radius:16px;background:var(--paper);min-width:0}
+.answer-card.ticked{border-color:var(--green);background:#eaf6ec}
+.answer-number{font-weight:800;color:var(--muted);min-width:24px;text-align:center;padding-top:14px}
+.answer-body{flex:1;min-width:0}
+.answer-part{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}
+.answer-part input{width:30px;height:30px;margin:0;accent-color:var(--deep);flex-shrink:0}
+.answer-text{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.answer-text small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.answer-text strong{font-size:22px}.answer-text .answer-hanzi{font-size:28px;font-weight:650}
+.answer-context{margin:2px 0 0;font-size:15px;color:var(--muted);line-height:1.4}
+.answer-also{margin:4px 0 0;font-size:14px;font-weight:650;color:#6b4a00;line-height:1.4}
+.finished-clock{margin-bottom:10px}
+.practise{margin:0 0 14px;text-align:left}
+.practise-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.practise-list li{border:1px solid #c6d7ca;border-radius:12px;background:#fff;padding:8px 12px;font-size:15px}.practise-list strong{font-size:20px;font-weight:650}
+#finished .secondary-button{margin-top:10px}
+@media(max-width:600px){.answers-screen{padding:12px 14px 24px}.answers-screen h1 span{margin-left:0}.answers-bar{gap:6px;flex-wrap:nowrap}.answers-bar .session-time{font-size:16px;padding:8px 10px;gap:6px}.answers-bar .session-time-label{display:none}.answers-bar .word-progress{font-size:15px;margin-left:auto}.answers-bar .text-button{padding:10px;flex-shrink:0}.answer-list,.answer-list.several{grid-template-columns:minmax(0,1fr)}}
