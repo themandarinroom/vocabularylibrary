@@ -10,14 +10,15 @@ import { displayPinyin, displayHanzi, displayEnglish } from '../vocabulary-games
 import { dictationCatalogue, buildPool, spokenPrompt, dictationOrder, newSeed } from './model/pool.mjs';
 import { MODES, WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
 import { createSequencer, REPETITIONS, TIMING } from './model/sequencer.mjs';
-import { createSession, reduce, dictatedCount, isExpired, initialCounts, unresolvedKeys, improvedKeys, answerKeys } from './model/session.mjs?v=dictation-e1';
-import { answerCards } from './model/answers.mjs?v=dictation-e1';
+import { createSession, reduce, dictatedCount, isExpired, initialCounts, unresolvedKeys, improvedKeys, answerKeys } from './model/session.mjs?v=dictation-f1';
+import { answerCards } from './model/answers.mjs?v=dictation-f1';
 import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
-import { reviewChoices } from './model/review.mjs?v=dictation-e1';
-import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-e1';
-import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-e1';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-e1';
+import { createSummaryPanel } from './summary-panel.mjs?v=dictation-f1';
+import { reviewChoices } from './model/review.mjs?v=dictation-f1';
+import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-f1';
+import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-f1';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-f1';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';
@@ -170,7 +171,7 @@ const SESSION_LIMIT_MS = Math.min(SESSION_MS, Number(TEST.sessionMs) || SESSION_
 const SEQ_TIMING = { ...TIMING, ...(TEST.timing || {}) };
 const storage = safeSessionStorage();
 const SCREENS = ['setup', 'ready-screen', 'browse-panel', 'resume-screen', 'dictation', 'answers', 'review', 'finished'];
-let session = null, run = null, items = new Map(), monoDeadline = null, clockTimer = null, autoPaused = false, audioUnlocked = false, reviewPlay = 0;
+let session = null, run = null, items = new Map(), monoDeadline = null, clockTimer = null, autoPaused = false, audioUnlocked = false, reviewPlay = 0, summaryPanel = null;
 const diagStart = Date.now();
 
 function log(event, detail) {
@@ -437,13 +438,24 @@ function showFinished() {
   $('make-summary').className = offer ? 'secondary-button' : 'primary-button';
   $('finished-clock').hidden = !open;
   for (const el of document.querySelectorAll('.js-time-warning')) el.hidden = true;
-  $('phase-note').hidden = true;
   show('finished');
   $('finished-title').focus({ preventScroll: true });
   if (open) startClock(); // checking and review are inside the 15 minutes
 }
 
+// ---------- Learning Summary (Phase F) ----------
+// Choosing the summary ends the session, so its time and results no longer change; making it has no time limit.
+function makeSummary() {
+  if (session?.phase !== 'ended') {
+    tickClock(); // a deadline that has just passed wins
+    if (session.phase !== 'ended') { commit({ type: 'finishEarly', now: Date.now() }); showFinished(); }
+  }
+  summaryPanel ||= createSummaryPanel({ session, items, sets, onNew: newDictation, onHide: () => $('make-summary').focus({ preventScroll: true }) });
+  summaryPanel.show();
+}
+
 function newDictation() {
+  summaryPanel?.close(); summaryPanel = null;
   run?.stop(); run = null; dplayer.cancel(); stopClock();
   clearSession(storage); session = null; autoPaused = false;
   show('setup'); render();
@@ -539,7 +551,7 @@ $('review-ready').addEventListener('click', () => reviewAction({ type: 'readyToC
 $('review-yes').addEventListener('click', () => reviewAction({ type: 'selfAssess', gotIt: true, now: Date.now() }));
 $('review-no').addEventListener('click', () => reviewAction({ type: 'selfAssess', gotIt: false, now: Date.now() }));
 $('review-finish').addEventListener('click', openConfirm);
-$('make-summary').addEventListener('click', () => { $('phase-note').hidden = false; $('phase-note').textContent = 'Development preview: the Learning Summary is built in Phase F.'; });
+$('make-summary').addEventListener('click', makeSummary);
 if (DIAG) $('diagnostics').hidden = false;
 window.addEventListener('pagehide', () => { player.cancel(); dplayer.cancel(); });
 // Leaving the tab pauses this word's audio and writing time; the session clock keeps running (Owner brief §6).

@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-e1">
+  <link rel="stylesheet" href="./styles.css?v=dictation-f1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -196,7 +196,6 @@
         <button id="start-review" type="button" class="primary-button" hidden>Practise these words</button>
         <button id="show-answers" type="button" class="primary-button" hidden>Show Answers</button>
         <button id="make-summary" type="button" class="primary-button" hidden>Make my Learning Summary</button>
-        <p id="phase-note" class="help" hidden></p>
         <button id="change-ticks" type="button" class="text-button" hidden>← Change my ticks</button>
         <button id="finished-new" type="button" class="text-button">Start a new dictation</button>
       </div></div>
@@ -212,6 +211,38 @@
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-e1"></script>
+  <section id="summary-panel" class="complete-panel" role="dialog" aria-modal="true" aria-labelledby="sp-title" hidden>
+    <div class="cp-card">
+      <div class="cp-head">
+        <h2 id="sp-title" tabindex="-1">My Learning Summary <span lang="zh-Hans">学习总结</span></h2>
+        <p id="sp-line"></p>
+      </div>
+      <div class="cp-body">
+        <div class="cp-form">
+          <p class="help">Add your name to your Learning Summary if you like. It stays on this device. Nothing is uploaded.</p>
+          <label class="cp-field">First name <span class="field-hint">optional</span><input id="sp-name" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+          <label class="cp-field">Class <span class="field-hint">optional</span><input id="sp-class" maxlength="20" autocomplete="off" spellcheck="false"></label>
+          <fieldset class="cp-size"><legend>Size</legend>
+            <label><input type="radio" name="sp-size" value="A5" checked> A5 <span class="field-hint">standard</span></label>
+            <label><input type="radio" name="sp-size" value="A6"> A6 <span class="field-hint">compact</span></label>
+          </fieldset>
+          <button id="sp-save" type="button" class="primary-button" disabled>Save Learning Summary</button>
+          <p id="sp-status" class="cp-status" role="status"></p>
+          <button id="sp-retry" type="button" class="secondary-button" hidden>Try again</button>
+          <div id="sp-fallback" class="cp-fallback" hidden>
+            <p><strong>To save it to Photos:</strong> press and hold the picture below, then choose <em>Save to Photos</em>.</p>
+            <img id="sp-fallback-img" alt="Your Learning Summary">
+            <p class="help">On a computer you can also <a id="sp-download" href="#">download the picture</a> (it goes to your Downloads, not to Photos).</p>
+          </div>
+          <div class="cp-more">
+            <button id="sp-back" type="button" class="text-button">← Back to my results</button>
+            <button id="sp-new" type="button" class="text-button">Start a new dictation</button>
+          </div>
+        </div>
+        <figure class="cp-preview" hidden><img id="sp-preview" alt="Preview of your Learning Summary"><figcaption class="help">Learning Summary preview</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="./bootstrap.mjs?v=dictation-f1"></script>
 </body>
 </html>
