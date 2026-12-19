@@ -1,4 +1,4 @@
-// Dictation v0.1 — Phase B: vocabulary selection, browsing and activity configuration. No sign-in, no writes.
+// Dictation v0.1: the page itself, from setup to dictation, checking, practice and Learning Summary. No sign-in, no uploads.
 // Reuses, unchanged: Listening Core's Production-locked vocabulary store and Teacher Voice lookup, its iPad-verified
 // audio player, the shared AI Voice (Tingting) and Bingo Solo's Listening Break guard.
 import { getSets } from '../listening-core/shared/js/vocabulary-store.js';
