@@ -17,8 +17,8 @@ export const MODES = Object.freeze({
     successCriteria: 'I can listen to each word and write its Pinyin, then check my own answers.' }),
   'zh-hanzi': mode({ id: 'zh-hanzi', number: 2, prompt: 'zh', parts: ['hanzi'], needs: [],
     hear: 'Chinese', write: 'Hanzi', label: 'Listen in Chinese · write Hanzi',
-    learningIntention: 'I am learning to listen to Mandarin words and write them in Chinese characters.',
-    successCriteria: 'I can listen to each word and write it in Chinese characters, then check my own answers.' }),
+    learningIntention: 'I am learning to listen to Mandarin words and write them in Hanzi (Chinese characters).',
+    successCriteria: 'I can listen to each word and write it in Hanzi (Chinese characters), then check my own answers.' }),
   'zh-english': mode({ id: 'zh-english', number: 3, prompt: 'zh', parts: ['english'], needs: ['english'],
     hear: 'Chinese', write: 'English', label: 'Listen in Chinese · write English',
     learningIntention: 'I am learning to listen to Mandarin words and understand their meaning.',
@@ -29,32 +29,32 @@ export const MODES = Object.freeze({
     successCriteria: 'I can listen to each word and write both its Pinyin and its English meaning, then check my own answers.' }),
   'zh-hanzi-english': mode({ id: 'zh-hanzi-english', number: 5, prompt: 'zh', parts: ['hanzi', 'english'], needs: ['english'],
     hear: 'Chinese', write: 'Hanzi + English', label: 'Listen in Chinese · write Hanzi + English',
-    learningIntention: 'I am learning to listen to Mandarin words, write them in Chinese characters and understand their meaning.',
-    successCriteria: 'I can listen to each word and write both its Chinese characters and its English meaning, then check my own answers.' }),
+    learningIntention: 'I am learning to listen to Mandarin words, write them in Hanzi (Chinese characters) and understand their meaning.',
+    successCriteria: 'I can listen to each word and write both its Hanzi (Chinese characters) and its English meaning, then check my own answers.' }),
   'en-pinyin': mode({ id: 'en-pinyin', number: 6, prompt: 'en', parts: ['pinyin'], needs: ['english', 'pinyin'],
     hear: 'English', write: 'Pinyin', label: 'Listen in English · write Pinyin',
     learningIntention: 'I am learning to recall Mandarin words in Pinyin from their English meaning.',
     successCriteria: 'I can listen to an English word and write the Mandarin word in Pinyin, then check my own answers.' }),
   'en-hanzi': mode({ id: 'en-hanzi', number: 7, prompt: 'en', parts: ['hanzi'], needs: ['english'],
     hear: 'English', write: 'Hanzi', label: 'Listen in English · write Hanzi',
-    learningIntention: 'I am learning to recall and write Mandarin words in Chinese characters.',
-    successCriteria: 'I can listen to an English word and write the Mandarin word in Chinese characters, then check my own answers.' }),
+    learningIntention: 'I am learning to recall and write Mandarin words in Hanzi (Chinese characters).',
+    successCriteria: 'I can listen to an English word and write the Mandarin word in Hanzi (Chinese characters), then check my own answers.' }),
   'en-english-pinyin': mode({ id: 'en-english-pinyin', number: 8, prompt: 'en', parts: ['english', 'pinyin'], needs: ['english', 'pinyin'],
     hear: 'English', write: 'English + Pinyin', label: 'Listen in English · write English + Pinyin',
     learningIntention: 'I am learning to recall Mandarin words in Pinyin from their English meaning.',
     successCriteria: 'I can listen to an English word and write both the English word and the Mandarin word in Pinyin, then check my own answers.' }),
   'en-english-hanzi': mode({ id: 'en-english-hanzi', number: 9, prompt: 'en', parts: ['english', 'hanzi'], needs: ['english'],
     hear: 'English', write: 'English + Hanzi', label: 'Listen in English · write English + Hanzi',
-    learningIntention: 'I am learning to recall and write Mandarin words in Chinese characters from their English meaning.',
-    successCriteria: 'I can listen to an English word and write both the English word and its Chinese characters, then check my own answers.' }),
+    learningIntention: 'I am learning to recall and write Mandarin words in Hanzi (Chinese characters) from their English meaning.',
+    successCriteria: 'I can listen to an English word and write both the English word and its Hanzi (Chinese characters), then check my own answers.' }),
   'en-english-pinyin-hanzi': mode({ id: 'en-english-pinyin-hanzi', number: 10, prompt: 'en', parts: ['english', 'pinyin', 'hanzi'], needs: ['english', 'pinyin'],
     hear: 'English', write: 'English + Pinyin + Hanzi', label: 'Listen in English · write English + Pinyin + Hanzi',
-    learningIntention: 'I am learning to recall Mandarin words in both Pinyin and Chinese characters from their English meaning.',
-    successCriteria: 'I can listen to an English word and write the English word, the Pinyin and the Chinese characters, then check my own answers.' })
+    learningIntention: 'I am learning to recall Mandarin words in both Pinyin and Hanzi (Chinese characters) from their English meaning.',
+    successCriteria: 'I can listen to an English word and write the English word, the Pinyin and the Hanzi (Chinese characters), then check my own answers.' })
 });
 export const MODE_ORDER = Object.freeze(Object.keys(MODES));
 export const DEFAULT_MODE = 'zh-pinyin';
-// The wording of learningIntention / successCriteria is a Phase A draft (D-16) awaiting the Owner.
+// Draft wording (D-16). Owner, 19 Dec: write "Hanzi (Chinese characters)".
 export const LEARNING_TEXT_STATUS = 'draft';
 
 // Writing time after the third playback (Owner brief §5): 5, 10 (default) or 15 seconds.
