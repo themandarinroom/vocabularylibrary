@@ -1,7 +1,7 @@
 // Dictation v0.1: automatic prompt playback for the sequencer.
 // Built on Listening Core's iPad-verified createAudioPlayer (Teacher Voice first, AI Voice fallback, watchdogs,
 // silent-speech check), reused unchanged. Dictation injects its own playTeacherVoice and speech functions to add:
-//  - the slow repetition (Teacher Voice playbackRate 0.25 with pitch preserved; speech rate × 0.25);
+//  - the slow repetition (Teacher Voice playbackRate 0.5 with pitch preserved; speech rate × 0.5);
 //  - English prompts (AI Voice only, Australian English preferred);
 //  - one reusable audio element, unlocked by the Start Dictation tap, so later automatic plays are allowed on iPad;
 //  - the Owner's spoken hint after the Chinese word (他 → "male", 她 → "female").

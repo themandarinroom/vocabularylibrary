@@ -190,18 +190,17 @@ test('refresh persistence: sessionStorage only, no names, never a longer session
   assert.equal(JSON.parse(store.get(SESSION_KEY)).config.writeSeconds, 15, 'the corrected value is saved back');
 });
 
-test('voices: Australian English preferred, novelty voices excluded; slow is 0.25× for every voice', () => {
+test('voices: Australian English preferred, novelty voices excluded; slow is 0.5× for every voice', () => {
   const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
   assert.equal(chooseEnglishVoice([v('Samantha', 'en-US'), v('Daniel', 'en-GB'), v('Karen', 'en-AU')]).name, 'Karen');
   assert.equal(chooseEnglishVoice([v('Samantha', 'en-US'), v('Daniel', 'en-GB')]).name, 'Daniel');
   assert.equal(chooseEnglishVoice([v('Eddy', 'en-AU'), v('Samantha', 'en-US')]).name, 'Samantha', 'novelty voice skipped');
   assert.equal(chooseEnglishVoice([v('Zarvox', 'en-US')]), null);
   assert.equal(chooseEnglishVoice([v('Google UK English Female', 'en_GB', false)]).name, 'Google UK English Female');
-  assert.equal(SLOW_FACTOR, 0.25);
-  assert.equal(teacherRate('normal'), 1); assert.equal(teacherRate('slow'), 0.25);
-  assert.equal(speechRate('zh', 'normal'), 0.82); assert.equal(speechRate('zh', 'slow'), 0.205);
-  assert.equal(speechRate('en', 'normal'), 0.95); assert.equal(speechRate('en', 'slow'), 0.237);
-  assert(speechRate('zh', 'slow') >= 0.1 && speechRate('en', 'slow') >= 0.1, 'within the Web Speech minimum rate');
+  assert.equal(SLOW_FACTOR, 0.5);
+  assert.equal(teacherRate('normal'), 1); assert.equal(teacherRate('slow'), 0.5);
+  assert.equal(speechRate('zh', 'normal'), 0.82); assert.equal(speechRate('zh', 'slow'), 0.41);
+  assert.equal(speechRate('en', 'normal'), 0.95); assert.equal(speechRate('en', 'slow'), 0.475);
   assert.match(silentWavUrl(), /^data:audio\/wav;base64,UklGR/);
 });
 

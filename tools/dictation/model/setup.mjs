@@ -7,7 +7,7 @@ export const YEAR_LEVELS = Object.freeze([0, 1, 2, 3, 4, 5, 6]);
 export const yearName = y => y === 0 ? 'Prep' : Number.isInteger(y) ? `Year ${y}` : 'All years';
 
 // Rough time per word, for the setup estimate only: three playbacks with short gaps (≈ 7 s) plus writing time.
-export const PLAYBACK_ESTIMATE_S = 12; // three readings (the slow one at 0.25×, about four times as long), gaps and the change of word
+export const PLAYBACK_ESTIMATE_S = 9; // three readings (the slow one at 0.5×), gaps and the change of word
 
 export function normaliseSelection(sets, selection = {}) {
   const ids = new Set(sets.map(s => s.id));
