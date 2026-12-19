@@ -1,10 +1,11 @@
 // Dictation v0.1: the Owner-confirmed practice modes (17 Dec; revised 19 Dec 2026). Pure data; no DOM, audio or network.
-// Hear Chinese → write Pinyin, Hanzi, English, Pinyin + English or Hanzi + English. Hear English → write Pinyin or
-// Hanzi only (writing English after hearing English would be copying; Owner, 19 Dec).
+// Hear Chinese → write Pinyin, Hanzi, English, Pinyin + English or Hanzi + English. Hear English → write Pinyin,
+// Hanzi, English + Pinyin, English + Hanzi or English + Pinyin + Hanzi. English only is never offered after hearing
+// English (Owner, 19 Dec).
 // Do not add modes without Owner approval.
 //
 // prompt: the language the student hears ('zh' = the Chinese word, 'en' = its English meaning).
-// parts:  what the student writes by hand; each part is self-assessed (the + English modes have two, both must be right).
+// parts:  what the student writes by hand; each part is self-assessed (modes with a + have two or three, all must be right).
 // needs:  the item fields a word must have to be used in this mode.
 
 const mode = m => Object.freeze({ ...m, parts: Object.freeze(m.parts), needs: Object.freeze(m.needs) });
@@ -37,7 +38,19 @@ export const MODES = Object.freeze({
   'en-hanzi': mode({ id: 'en-hanzi', number: 7, prompt: 'en', parts: ['hanzi'], needs: ['english'],
     hear: 'English', write: 'Hanzi', label: 'Listen in English · write Hanzi',
     learningIntention: 'I am learning to recall and write Mandarin words in Chinese characters.',
-    successCriteria: 'I can listen to an English word and write the Mandarin word in Chinese characters, then check my own answers.' })
+    successCriteria: 'I can listen to an English word and write the Mandarin word in Chinese characters, then check my own answers.' }),
+  'en-english-pinyin': mode({ id: 'en-english-pinyin', number: 8, prompt: 'en', parts: ['english', 'pinyin'], needs: ['english', 'pinyin'],
+    hear: 'English', write: 'English + Pinyin', label: 'Listen in English · write English + Pinyin',
+    learningIntention: 'I am learning to recall Mandarin words in Pinyin from their English meaning.',
+    successCriteria: 'I can listen to an English word and write both the English word and the Mandarin word in Pinyin, then check my own answers.' }),
+  'en-english-hanzi': mode({ id: 'en-english-hanzi', number: 9, prompt: 'en', parts: ['english', 'hanzi'], needs: ['english'],
+    hear: 'English', write: 'English + Hanzi', label: 'Listen in English · write English + Hanzi',
+    learningIntention: 'I am learning to recall and write Mandarin words in Chinese characters from their English meaning.',
+    successCriteria: 'I can listen to an English word and write both the English word and its Chinese characters, then check my own answers.' }),
+  'en-english-pinyin-hanzi': mode({ id: 'en-english-pinyin-hanzi', number: 10, prompt: 'en', parts: ['english', 'pinyin', 'hanzi'], needs: ['english', 'pinyin'],
+    hear: 'English', write: 'English + Pinyin + Hanzi', label: 'Listen in English · write English + Pinyin + Hanzi',
+    learningIntention: 'I am learning to recall Mandarin words in both Pinyin and Chinese characters from their English meaning.',
+    successCriteria: 'I can listen to an English word and write the English word, the Pinyin and the Chinese characters, then check my own answers.' })
 });
 export const MODE_ORDER = Object.freeze(Object.keys(MODES));
 export const DEFAULT_MODE = 'zh-pinyin';

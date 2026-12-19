@@ -41,12 +41,13 @@ export function toggleYear(selection, year) {
   return { ...selection, years: years.length === YEAR_LEVELS.length ? [] : years };
 }
 
-// Changing what the student hears keeps the same written answer where that mode exists; otherwise its first part
-// (Pinyin + English → Pinyin, Hanzi + English → Hanzi).
+// Changing what the student hears keeps the same written parts where that mode exists (Pinyin + English ↔ English +
+// Pinyin); otherwise the mode keeping most of them, so English only becomes Pinyin when hearing English.
 export function modeForHear(hear, currentModeId) {
   const current = MODES[currentModeId] || MODES[DEFAULT_MODE];
   const options = MODE_ORDER.map(id => MODES[id]).filter(m => m.hear === hear);
-  return (options.find(m => m.write === current.write) || options.find(m => m.parts.join() === current.parts[0]) || options[0] || current).id;
+  const kept = options.filter(m => m.parts.every(part => current.parts.includes(part))).sort((a, b) => b.parts.length - a.parts.length);
+  return (kept[0] || options[0] || current).id;
 }
 
 export function estimate(words, writeSeconds) {

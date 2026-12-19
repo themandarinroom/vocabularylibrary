@@ -66,7 +66,7 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
 .config-status{margin:0;font-weight:750;font-size:17px}
 .start-panel .help{margin:4px 0 0}#exclusions p{margin:0 0 4px}
 
-.mode-selects{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;margin:0 0 14px}
+.mode-selects{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,19fr);gap:10px;margin:0 0 14px}
 .select-field select{width:100%;min-height:52px;padding:8px 32px 8px 12px;border:2px solid #9ab5a5;border-radius:14px;font-size:17px;font-weight:700;color:var(--ink);cursor:pointer;appearance:none;-webkit-appearance:none;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 7l6 6 6-6' fill='none' stroke='%23176a5a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center/18px}
 .write-time{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -111,6 +111,7 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
   .setup-screen,.browse-screen{padding:16px 14px 32px}
   .panel-heading{padding:16px 16px 8px}.panel-body{padding:6px 16px 18px}
   .set-cards{grid-template-columns:minmax(0,1fr)}
+  .mode-selects{grid-template-columns:minmax(0,1fr)}
   .materials{grid-template-columns:minmax(0,1fr)}.material{padding:14px}.material-icon{width:72px;height:72px}
   .start-panel{padding:14px 16px 18px}
   .browse-item{grid-template-columns:28px minmax(0,1fr) auto;gap:10px}.browse-picture{display:none}

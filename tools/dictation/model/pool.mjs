@@ -10,11 +10,12 @@ import { getMode } from './modes.mjs';
 
 // ---- Catalogue ----
 
-// Covers supplied by the Owner (19 Dec) for the three sets published without one: 123 for Numbers 0-10 and Age,
-// the family picture for Family. A cover saved in the editor always wins.
+// Covers supplied by the Owner (19 Dec) for the three sets published without one: 123 for Numbers 0-10, the
+// family picture for Family and the birthday picture for Age. A cover saved in the editor always wins.
 const NUMBERS_COVER = new URL('../assets/covers/numbers.webp?v=2', import.meta.url).href;
 const FAMILY_COVER = new URL('../assets/covers/family.webp?v=2', import.meta.url).href;
-export const DEFAULT_COVERS = Object.freeze({ 'prep-numbers': NUMBERS_COVER, 'year2-family': FAMILY_COVER, 'year3-age': NUMBERS_COVER });
+const AGE_COVER = new URL('../assets/covers/age.webp', import.meta.url).href;
+export const DEFAULT_COVERS = Object.freeze({ 'prep-numbers': NUMBERS_COVER, 'year2-family': FAMILY_COVER, 'year3-age': AGE_COVER });
 
 // One read of the published sets (the caller passes the raw sets from the shared store). Covers and display fields
 // come from the Vocabulary Games adapter; aiEnabled comes from the raw item, as in Listening Core.
