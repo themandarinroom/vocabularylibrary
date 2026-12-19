@@ -4,10 +4,10 @@
 // non-blocking panel (student.html, js/student.js) are specific to the Vocabulary Browser.
 import { createListenGuard } from "../tools/bingo-board/listen-guard.mjs";
 
-// Owner-approved configuration (Dec 2026): the 8th audio request within a rolling 2 s window starts a
+// Owner-approved configuration (8 → 5 on 19 Dec 2026): the 5th audio request within a rolling 2 s window starts a
 // 30 s Listening Break. Its own storage key, so it never shares a break with the Listening Games.
 export const VOCABULARY_LISTEN_GUARD = Object.freeze({
-  TAP_LIMIT: 8,
+  TAP_LIMIT: 5,
   WINDOW_MS: 2000,
   COOLDOWN_MS: 30000,
   STORAGE_KEY: "tmr-vocabulary-browser-listen-break-until"

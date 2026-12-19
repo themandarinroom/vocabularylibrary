@@ -1,4 +1,4 @@
-// Vocabulary Browser (Student View) Listening Break v0.1: 8 audio requests in 2 s → 30 s break.
+// Vocabulary Browser (Student View) Listening Break v0.1: 5 audio requests in 2 s → 30 s break.
 // It reuses Bingo Solo's Production-accepted Listen Guard (tools/bingo-board/listen-guard.mjs) unchanged.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,8 +19,8 @@ function harness({ clock = { t: 1_000_000 }, storage = memory() } = {}) {
 }
 const KEY = 'tmr-vocabulary-browser-listen-break-until';
 
-test('approved configuration: 8 requests / 2 s window / 30 s break, own storage key', () => {
-  assert.deepEqual({ ...VOCABULARY_LISTEN_GUARD }, { TAP_LIMIT: 8, WINDOW_MS: 2000, COOLDOWN_MS: 30000, STORAGE_KEY: KEY });
+test('approved configuration: 5 requests / 2 s window / 30 s break, own storage key', () => {
+  assert.deepEqual({ ...VOCABULARY_LISTEN_GUARD }, { TAP_LIMIT: 5, WINDOW_MS: 2000, COOLDOWN_MS: 30000, STORAGE_KEY: KEY });
   assert(Object.isFrozen(VOCABULARY_LISTEN_GUARD));
   assert.notEqual(KEY, LISTEN_GUARD.STORAGE_KEY);
   assert.notEqual(KEY, read('tools/great-wall/app.mjs').match(/GREAT_WALL_BREAK_KEY = '([^']+)'/)[1]);
@@ -47,15 +47,15 @@ test('A01: a normal individual request plays', () => {
   assert.equal(vb.request(), true); assert.equal(vb.active(), false); assert.equal(calls.stop, 0);
 });
 
-test('A02: seven requests within two seconds do not start a break', () => {
+test('A02: four requests within two seconds do not start a break', () => {
   const { vb, clock, storage } = harness();
-  for (let i = 0; i < 7; i++) { assert.equal(vb.request(), true, `request ${i + 1}`); clock.t += 280; }
+  for (let i = 0; i < 4; i++) { assert.equal(vb.request(), true, `request ${i + 1}`); clock.t += 480; }
   assert.equal(vb.active(), false); assert.equal(storage.get(KEY), null);
 });
 
-test('A03 / B01: the 8th request within two seconds starts the break, stops audio and does not play', () => {
+test('A03 / B01: the 5th request within two seconds starts the break, stops audio and does not play', () => {
   const { vb, clock, storage, calls } = harness();
-  for (let i = 0; i < 7; i++) { vb.request(); clock.t += 250; }
+  for (let i = 0; i < 4; i++) { vb.request(); clock.t += 450; }
   assert.equal(vb.request(), false, 'the triggering request must not start playback');
   assert.equal(vb.active(), true); assert.equal(calls.stop, 1, 'audio stopped once');
   assert.equal(vb.state().remainingMs, 30000);
@@ -65,22 +65,22 @@ test('A03 / B01: the 8th request within two seconds starts the break, stops audi
 
 test('A04: requests outside the rolling window expire', () => {
   const { vb, clock } = harness();
-  for (let i = 0; i < 7; i++) { vb.request(); clock.t += 100; }   // 7 requests in 0.7 s
+  for (let i = 0; i < 4; i++) { vb.request(); clock.t += 100; }   // 4 requests in 0.4 s
   clock.t += 2000;                                                  // window passes
-  for (let i = 0; i < 7; i++) { assert.equal(vb.request(), true); clock.t += 100; }
+  for (let i = 0; i < 4; i++) { assert.equal(vb.request(), true); clock.t += 100; }
   assert.equal(vb.active(), false);
-  // Rolling, not fixed buckets: a steady 3 requests per second never breaks, however long it goes on;
-  // 4 per second puts 8 requests inside 2 s and does.
+  // Rolling, not fixed buckets: a steady 2 requests per second never breaks, however long it goes on;
+  // 3 per second puts 5 requests inside 2 s and does.
   const h = harness();
-  for (let i = 0; i < 60; i++) { assert.equal(h.vb.request(), true, `steady request ${i + 1}`); h.clock.t += 334; }
+  for (let i = 0; i < 60; i++) { assert.equal(h.vb.request(), true, `steady request ${i + 1}`); h.clock.t += 500; }
   const fast = harness(); const verdicts = [];
-  for (let i = 0; i < 8; i++) { verdicts.push(fast.vb.request()); fast.clock.t += 250; }
-  assert.deepEqual(verdicts, [true, true, true, true, true, true, true, false]);
+  for (let i = 0; i < 5; i++) { verdicts.push(fast.vb.request()); fast.clock.t += 334; }
+  assert.deepEqual(verdicts, [true, true, true, true, false]);
 });
 
 test('B03/B04/B07: every request during the break is blocked and never extends it', () => {
   const { vb, clock, calls } = harness();
-  for (let i = 0; i < 8; i++) vb.request();
+  for (let i = 0; i < 5; i++) vb.request();
   for (let i = 0; i < 50; i++) { assert.equal(vb.request(), false); clock.t += 200; }   // 10 s of tapping
   assert.equal(vb.state().remainingMs, 20000);
   assert.equal(calls.stop, 1, 'stopAudio is not re-run by blocked requests');
@@ -88,7 +88,7 @@ test('B03/B04/B07: every request during the break is blocked and never extends i
 
 test('B08/B09/B10/D09: unlocks by itself after 30 s, plays nothing, then a new request plays', () => {
   const { vb, clock, calls, timers, tickAll } = harness();
-  for (let i = 0; i < 8; i++) vb.request();
+  for (let i = 0; i < 5; i++) vb.request();
   assert.equal(timers.size, 1, 'one countdown timer');
   clock.t += 29999; tickAll(); assert.equal(calls.changes.at(-1).active, true);
   clock.t += 1; tickAll();
@@ -99,7 +99,7 @@ test('B08/B09/B10/D09: unlocks by itself after 30 s, plays nothing, then a new r
 
 test('D02: countdown and progress come from the same remaining time', () => {
   const { vb, clock, calls, tickAll } = harness();
-  for (let i = 0; i < 8; i++) vb.request();
+  for (let i = 0; i < 5; i++) vb.request();
   const base = clock.t;
   for (const elapsed of [0, 250, 7500, 15000, 29750]) {
     clock.t = base + elapsed; tickAll();
@@ -112,7 +112,7 @@ test('D02: countdown and progress come from the same remaining time', () => {
 test('C01/C06: a refresh or a reopened browser keeps the remaining break', () => {
   const storage = memory(), clock = { t: 5000 };
   const first = harness({ clock, storage });
-  for (let i = 0; i < 8; i++) first.vb.request();
+  for (let i = 0; i < 5; i++) first.vb.request();
   clock.t += 12000;
   const reloaded = harness({ clock, storage });
   assert.equal(reloaded.vb.active(), true);
@@ -124,7 +124,7 @@ test('C02/C04/C05: a break stored by another set or page is picked up by sync()'
   const storage = memory(), clock = { t: 0 };
   const setA = harness({ clock, storage });          // e.g. a page kept in the Back/Forward cache
   const setB = harness({ clock, storage });          // another set opened after it
-  for (let i = 0; i < 8; i++) setB.vb.request();
+  for (let i = 0; i < 5; i++) setB.vb.request();
   clock.t += 3000;
   assert.equal(setA.vb.sync().active, true, 'set A sees the break after pageshow / storage / visibility');
   assert.equal(setA.vb.state().remainingMs, 27000);
@@ -140,7 +140,7 @@ test('C07: an expired stored break does not block, and is cleared', () => {
 
 test('C08: backgrounding is measured from the absolute expiry, not from timer ticks', () => {
   const { vb, clock, calls, tickAll } = harness();
-  for (let i = 0; i < 8; i++) vb.request();
+  for (let i = 0; i < 5; i++) vb.request();
   clock.t += 21_400;           // no ticks while the tab was hidden
   vb.sync();
   assert.equal(calls.changes.at(-1).remainingMs, 8600); assert.equal(formatBreakTime(8600), '0:09');
@@ -192,7 +192,7 @@ test('D01/D07/D08: a compact panel in the page, no overlay, buttons marked unava
   assert(!/position:\s*fixed|inset:|z-index|animation|transition/.test(rules), 'no overlay or animation');
   assert(!/inert/.test(read('js/student.js')), 'nothing on the page is made inert');
   assert.match(rules, /\.student-audio\.audio-resting \.button\{opacity:\.45;cursor:not-allowed\}/);
-  assert.match(html, /js\/student\.js\?v=listening-break-1/); assert.match(html, /css\/styles\.css\?v=listening-break-1/);
+  assert.match(html, /js\/student\.js\?v=listening-break-2/); assert.match(html, /css\/styles\.css\?v=listening-break-1/);
 });
 
 test('E04: teacher pages and the shared audio module do not use the Vocabulary Listening Break', () => {
