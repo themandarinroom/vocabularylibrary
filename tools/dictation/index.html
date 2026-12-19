@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-c5">
+  <link rel="stylesheet" href="./styles.css?v=dictation-c6">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -106,14 +106,12 @@
       <h1 id="dictation-title" class="sr-only" tabindex="-1">Dictation</h1>
       <div class="session-bar">
         <span id="session-time" class="session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span id="session-time-text">15:00</span><span class="session-time-label"> left</span></span>
-        <span id="word-progress" class="word-progress">Word 1 of 1</span>
+        <span id="word-progress" class="word-progress" aria-live="polite">Word 1 of 1</span>
         <button id="finish-early" type="button" class="text-button">Finish early</button>
       </div>
       <p id="time-warning" class="notice warning time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
 
       <div class="dictation-stage">
-        <p class="word-number-label">Word</p>
-        <p id="word-number" class="word-number" aria-live="polite">1</p>
         <ol id="reps" class="reps" aria-label="Readings of this word">
           <li data-rep="0"><span class="rep-dot" aria-hidden="true"></span>Normal</li>
           <li data-rep="1"><span class="rep-dot" aria-hidden="true"></span>Slow</li>
@@ -161,6 +159,6 @@
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-c5"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-c6"></script>
 </body>
 </html>

@@ -131,11 +131,9 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
 .clock-icon{width:18px;height:18px;border:2.5px solid currentColor;border-radius:50%;position:relative}
 .clock-icon::after{content:"";position:absolute;left:6px;top:2px;width:2px;height:6px;background:currentColor;box-shadow:2px 5px 0 -0px transparent}
 .session-time[data-state=warning]{background:#fff3d6;border-color:#e3b64b;color:#7a4b00}
-.word-progress{font-weight:750;color:var(--muted);margin-left:auto}
+.word-progress{font-size:20px;font-weight:800;color:var(--ink);margin-left:auto}
 .time-warning{margin:12px 0 0}
 .dictation-stage{margin:18px 0;border:1px solid var(--line);border-radius:26px;background:var(--paper);box-shadow:var(--shadow);padding:22px 20px 24px;text-align:center}
-.word-number-label{margin:0;font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.word-number{font-size:clamp(64px,12vw,104px);font-weight:800;line-height:1;margin:4px 0 14px;color:var(--tmr-ink)}
 .reps{list-style:none;padding:0;margin:0 auto 18px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .reps li{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1.5px solid #c6d7ca;background:#fff;font-weight:700;color:var(--muted)}
 .rep-dot{width:12px;height:12px;border-radius:50%;background:#d6e2d9}

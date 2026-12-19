@@ -216,5 +216,7 @@ test('reuse and safety: shared audio player, no guard calls for scheduled playba
   const html = fs.readFileSync(new URL('../tools/dictation/index.html', import.meta.url), 'utf8');
   const writeVisual = html.slice(html.indexOf('id="write-visual"'), html.indexOf('id="step-text"'));
   assert(writeVisual.includes('id="countdown"') && writeVisual.includes('id="write-parts"'), 'what to write is shown beside the countdown');
+  assert(!html.includes('word-number') && html.includes('id="word-progress"'), 'the word position is shown once, in the top bar');
+  assert(!app.includes('Write your answer now'));
   assert(app.includes("show('dictation'); renderWritePrompt();") && app.includes('MODES[session.config.modeId].write'), 'the reminder follows the session mode, also after a refresh');
 });

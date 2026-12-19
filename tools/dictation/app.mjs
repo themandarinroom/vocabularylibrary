@@ -15,7 +15,7 @@ import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
 import { createDictationPlayer } from './audio/dictation-player.mjs';
 import { chooseVoice, voicesNow } from './audio/voices.mjs';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-c5';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-c6';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';
@@ -218,8 +218,8 @@ function renderWritePrompt() {
 }
 function renderStep(state) {
   const total = session.order.length;
-  $('word-progress').textContent = `Word ${Math.min(state.index + 1, total)} of ${total}`;
-  $('word-number').textContent = String(Math.min(state.index + 1, total));
+  const progress = `Word ${Math.min(state.index + 1, total)} of ${total}`;
+  if ($('word-progress').textContent !== progress) $('word-progress').textContent = progress;
   const writing = state.step === 'writing';
   [...$('reps').children].forEach((li, i) => {
     const gapDone = state.step === 'gap' || (state.paused && state.pausedStep === 'gap');
@@ -237,9 +237,11 @@ function renderStep(state) {
     : state.step === 'playing' ? (slow ? 'Listen slowly…' : state.rep === 2 ? 'Listen one more time…' : 'Listen…')
     : state.step === 'gap' ? 'Get ready to listen again…'
     : state.step === 'between' ? `Get ready for word ${state.index + 1}…`
-    : writing ? 'Write your answer now.'
+    : writing ? `Write ${MODES[session.config.modeId].write}.`
     : state.step === 'starting' ? 'Listen…' : '';
   $('step-text').textContent = text;
+  // While writing, the reminder beside the countdown says it; this line is then for screen readers only.
+  $('step-text').classList.toggle('sr-only', writing && !state.paused);
   $('trouble').hidden = state.step !== 'failed';
   if (state.step === 'failed') $('trouble-text').textContent = 'The sound did not play. Check the volume, then try again, or go to the next word.';
   $('tap-continue').hidden = state.step !== 'needs-tap';
