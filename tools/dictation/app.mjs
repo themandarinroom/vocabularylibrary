@@ -15,7 +15,7 @@ import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
 import { createDictationPlayer } from './audio/dictation-player.mjs';
 import { chooseVoice, voicesNow } from './audio/voices.mjs';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams } from './model/setup.mjs';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-c3';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';
@@ -93,9 +93,11 @@ function render() {
   $('exclusions').innerHTML = view.exclusionLines.map(line => `<p>${esc(line)}</p>`).join('');
   $('browse').hidden = !view.ready;
 
-  // The five modes, grouped by what the student hears.
-  $('modes').innerHTML = ['Chinese', 'English'].map(hear => `<div class="mode-group" role="group" aria-label="Hear ${hear}"><p class="field-label">Hear ${hear}, write:</p><div class="mode-options">
-    ${view.modes.filter(m => m.hear === hear).map(m => `<label class="mode-option"><input type="radio" name="mode" value="${m.modeId}" aria-label="Hear ${esc(m.hear)}, write ${esc(m.write)}" ${m.selected ? 'checked' : ''}><span>${esc(m.write)}</span></label>`).join('')}</div></div>`).join('');
+  // Practice Mode: what the student hears, then the written answers offered for it.
+  const current = view.modes.find(m => m.selected);
+  const options = (list, chosenValue) => list.map(([value, text]) => `<option value="${esc(value)}"${value === chosenValue ? ' selected' : ''}>${esc(text)}</option>`).join('');
+  $('mode-hear').innerHTML = options([...new Set(view.modes.map(m => m.hear))].map(h => [h, h]), current.hear);
+  $('mode-write').innerHTML = options(view.modes.filter(m => m.hear === current.hear).map(m => [m.modeId, m.write]), current.modeId);
   $('write-time').innerHTML = '<legend class="field-label">Writing time (seconds)</legend>' + WRITE_SECONDS.map(s => `
     <label class="time-option"><input type="radio" name="write" value="${s}" ${s === selection.writeSeconds ? 'checked' : ''}><span>${s}</span></label>`).join('');
 
@@ -157,13 +159,13 @@ function closeBrowse() {
 }
 
 // ---------- Dictation session (Phase C) ----------
-// The 15-minute session starts at the Start Dictation tap. Its deadline is absolute and stored with the session,
+// The 15-minute session starts at the "I'm ready" tap, after the Start Dictation reminder page. Its deadline is absolute and stored with the session,
 // so pausing, refreshing or switching tabs cannot extend it. A test harness may shorten (never lengthen) the limit.
 const TEST = globalThis.__TMR_DICTATION_TEST__ || {};
 const SESSION_LIMIT_MS = Math.min(SESSION_MS, Number(TEST.sessionMs) || SESSION_MS);
 const SEQ_TIMING = { ...TIMING, ...(TEST.timing || {}) };
 const storage = safeSessionStorage();
-const SCREENS = ['setup', 'browse-panel', 'resume-screen', 'dictation', 'finished'];
+const SCREENS = ['setup', 'ready-screen', 'browse-panel', 'resume-screen', 'dictation', 'finished'];
 let session = null, run = null, items = new Map(), monoDeadline = null, clockTimer = null, autoPaused = false;
 const diagStart = Date.now();
 
@@ -256,7 +258,12 @@ function enterDictation(index) {
   run.start(index);
 }
 
-// Must be called from the Start Dictation tap: unlocking audio needs the student's gesture (iPad Safari).
+// Start Dictation first shows what to get ready. Nothing is timed until the student taps "I'm ready".
+function openReady() {
+  if (!view?.start || session) return;
+  show('ready-screen'); $('ready-title').focus({ preventScroll: true });
+}
+// Must be called from the "I'm ready" tap: unlocking audio needs the student's gesture (iPad Safari).
 function startDictation() {
   if (!view?.start || session) return;
   dplayer.unlock();
@@ -328,14 +335,17 @@ $('chosen-sets').addEventListener('click', e => {
   const button = e.target.closest('[data-remove]'); if (!button) return;
   selection = toggleSet(selection, button.dataset.remove).selection; refuse(''); render();
 });
-$('modes').addEventListener('change', e => { if (e.target.name === 'mode') { selection = { ...selection, modeId: e.target.value }; render(); } });
+$('mode-hear').addEventListener('change', e => { selection = { ...selection, modeId: modeForHear(e.target.value, selection.modeId) }; render(); });
+$('mode-write').addEventListener('change', e => { selection = { ...selection, modeId: e.target.value }; render(); });
 $('write-time').addEventListener('change', e => { if (e.target.name === 'write') { selection = { ...selection, writeSeconds: Number(e.target.value) }; render(); } });
 $('reload').addEventListener('click', refreshCatalogue);
 $('browse').addEventListener('click', openBrowse);
 $('browse-back').addEventListener('click', closeBrowse);
 $('browse-done').addEventListener('click', closeBrowse);
 $('browse-list').addEventListener('click', e => { const button = e.target.closest('[data-listen]'); if (button) listen(button.dataset.listen); });
-$('start').addEventListener('click', startDictation);
+$('start').addEventListener('click', openReady);
+$('ready-start').addEventListener('click', startDictation);
+$('ready-back').addEventListener('click', () => { show('setup'); $('start').focus({ preventScroll: true }); });
 $('pause').addEventListener('click', () => { if (!run) return; autoPaused = false; if (run.state.paused) run.resume(); else run.pause(); });
 $('next').addEventListener('click', () => run?.next());
 $('tap-continue').addEventListener('click', () => { dplayer.unlock(); run?.resume(); });

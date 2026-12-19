@@ -6,7 +6,7 @@ import { DEFAULT_COVERS } from '../tools/dictation/model/pool.mjs';
 import { MODES, MODE_ORDER, DEFAULT_MODE, WRITE_SECONDS, DEFAULT_WRITE_SECONDS, MAX_SETS, SESSION_MS } from '../tools/dictation/model/modes.mjs';
 import { dictationCatalogue, buildPool, identityKey, englishSenses, tonedPinyinKey, spokenPrompt, promptKey, answerParts,
   ambiguityGroups, dictationOrder, seededRandom, PROMPT_HINTS, yearNumber } from '../tools/dictation/model/pool.mjs';
-import { setupView, toggleSet, toggleYear, filterSets, normaliseSelection, selectionFromParams, selectionToParams, estimate, YEAR_LEVELS } from '../tools/dictation/model/setup.mjs';
+import { setupView, toggleSet, toggleYear, filterSets, normaliseSelection, selectionFromParams, selectionToParams, estimate, modeForHear, YEAR_LEVELS } from '../tools/dictation/model/setup.mjs';
 
 const item = (id, chinese, pinyin, english, extra = {}) => ({ id, chinese, pinyin, english, ...extra });
 const raw = (id, yearLevel, items, extra = {}) => ({ id, title: id, chineseTitle: '', yearLevel, published: true, items, ...extra });
@@ -23,10 +23,13 @@ const RAW = [
 ];
 const { sets } = dictationCatalogue(RAW);
 
-test('exactly the five Owner-confirmed modes, in order, with their answer parts', () => {
-  assert.deepEqual(MODE_ORDER, ['zh-pinyin', 'zh-english', 'zh-pinyin-english', 'en-pinyin', 'en-hanzi']);
+test('exactly the Owner-confirmed practice modes, in order, with their answer parts', () => {
+  assert.deepEqual(MODE_ORDER, ['zh-pinyin', 'zh-hanzi', 'zh-pinyin-english', 'zh-hanzi-english', 'en-pinyin', 'en-hanzi']);
   assert.deepEqual(MODE_ORDER.map(id => [MODES[id].number, MODES[id].prompt, MODES[id].parts.join('+')]),
-    [[1, 'zh', 'pinyin'], [2, 'zh', 'english'], [3, 'zh', 'pinyin+english'], [4, 'en', 'pinyin'], [5, 'en', 'hanzi']]);
+    [[1, 'zh', 'pinyin'], [2, 'zh', 'hanzi'], [3, 'zh', 'pinyin+english'], [4, 'zh', 'hanzi+english'], [5, 'en', 'pinyin'], [6, 'en', 'hanzi']]);
+  const writes = hear => MODE_ORDER.filter(id => MODES[id].hear === hear).map(id => MODES[id].write);
+  assert.deepEqual(writes('Chinese'), ['Pinyin', 'Hanzi', 'Pinyin + English', 'Hanzi + English']);
+  assert.deepEqual(writes('English'), ['Pinyin', 'Hanzi']);
   for (const id of MODE_ORDER) { assert(Object.isFrozen(MODES[id])); assert(MODES[id].learningIntention && MODES[id].successCriteria); }
   assert.equal(DEFAULT_MODE, 'zh-pinyin');
   assert.deepEqual(WRITE_SECONDS, [10, 15, 20]); assert.equal(DEFAULT_WRITE_SECONDS, 15);
@@ -93,11 +96,11 @@ test('student-facing answers: Pinyin without tone marks, ü kept', () => {
 
 test('spoken prompts: Chinese word or English meaning; 他 / 她 get the Owner-approved hint', () => {
   const people = sets.find(s => s.id === 'prep-people').items;
-  assert.deepEqual({ ...spokenPrompt(people[0], 'zh-english') }, { lang: 'zh', text: '他', hint: 'male' });
+  assert.deepEqual({ ...spokenPrompt(people[0], 'zh-hanzi') }, { lang: 'zh', text: '他', hint: 'male' });
   assert.deepEqual({ ...spokenPrompt(people[1], 'zh-pinyin') }, { lang: 'zh', text: '她', hint: 'female' });
   assert.deepEqual({ ...spokenPrompt(people[1], 'en-hanzi') }, { lang: 'en', text: 'she', hint: '' });
   assert.deepEqual(PROMPT_HINTS, { '他': 'male', '她': 'female' });
-  assert.notEqual(promptKey(people[0], 'zh-english'), promptKey(people[1], 'zh-english'), 'the hint makes the prompts different');
+  assert.notEqual(promptKey(people[0], 'zh-hanzi'), promptKey(people[1], 'zh-hanzi'), 'the hint makes the prompts different');
 });
 
 test('ambiguity: only prompts that sound or read the same with different written answers', () => {
@@ -106,7 +109,7 @@ test('ambiguity: only prompts that sound or read the same with different written
   const same = [item('a', '澳大利亚', 'ào dà lì yà', 'Australia'), item('b', '澳洲', 'ào zhōu', 'Australia')].map((e, i) => ({ ...e, key: `k${i}` }));
   assert.equal(ambiguityGroups(same, 'en-hanzi').length, 1);
   const homophones = [item('a', '是', 'shi', 'to be'), item('b', '十', 'shi', 'ten')].map((e, i) => ({ ...e, key: `h${i}` }));
-  assert.equal(ambiguityGroups(homophones, 'zh-english').length, 1, 'same sound, different meaning');
+  assert.equal(ambiguityGroups(homophones, 'zh-hanzi').length, 1, 'same sound, different characters');
   assert.equal(ambiguityGroups(homophones, 'zh-pinyin').length, 0, 'same sound, same written Pinyin: not ambiguous');
 });
 
@@ -141,6 +144,15 @@ test('setup: year filter (OR), at most two sets, mode and writing time', () => {
     assert.equal(normaliseSelection(sets, { writeSeconds: given }).writeSeconds, kept, String(given));
 });
 
+test('Practice Mode menus: changing Hear keeps the written answer where it exists', () => {
+  assert.equal(modeForHear('English', 'zh-hanzi'), 'en-hanzi');
+  assert.equal(modeForHear('English', 'zh-pinyin-english'), 'en-pinyin');
+  assert.equal(modeForHear('English', 'zh-hanzi-english'), 'en-hanzi');
+  assert.equal(modeForHear('Chinese', 'en-hanzi'), 'zh-hanzi');
+  assert.equal(modeForHear('Chinese', 'zh-hanzi-english'), 'zh-hanzi-english');
+  assert.equal(normaliseSelection(sets, { modeId: 'zh-english' }).modeId, 'zh-pinyin', 'a link to the removed mode opens with the default');
+});
+
 test('setup view: readiness, counts per mode, estimate and the start payload', () => {
   const empty = setupView(sets, {});
   assert.equal(empty.ready, false); assert.equal(empty.start, null); assert.match(empty.message, /one or two/);
@@ -148,7 +160,7 @@ test('setup view: readiness, counts per mode, estimate and the start payload', (
   assert.equal(v.ready, true);
   assert.deepEqual(v.start, { setIds: ['year3-numbers', 'year3-numbers-ii'], modeId: 'zh-pinyin-english', writeSeconds: 15 });
   assert.equal(v.duplicates, 1);
-  assert.deepEqual(v.modes.map(m => m.usable), [6, 6, 5, 5, 6]);
+  assert.deepEqual(v.modes.map(m => m.usable), [6, 7, 5, 6, 5, 6]);
   assert.equal(v.modes.find(m => m.selected).modeId, 'zh-pinyin-english');
   const hidden = setupView(sets, { setIds: ['year5-countries'], years: [3] });
   assert.deepEqual(hidden.hiddenSelected.map(s => s.id), ['year5-countries'], 'a chosen set stays chosen when filtered out');

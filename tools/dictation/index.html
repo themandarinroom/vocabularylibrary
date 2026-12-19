@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-c2">
+  <link rel="stylesheet" href="./styles.css?v=dictation-c3">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -40,9 +40,12 @@
         </section>
 
         <section class="panel mode-panel" aria-labelledby="mode-title">
-          <div class="panel-heading"><span class="step">2</span><h2 id="mode-title">Choose what to write</h2></div>
+          <div class="panel-heading"><span class="step">2</span><h2 id="mode-title">Practice Mode</h2></div>
           <div class="panel-body">
-            <div id="modes" class="modes" role="radiogroup" aria-labelledby="mode-title"></div>
+            <div class="mode-selects">
+              <label class="select-field"><span class="field-label">Hear</span><select id="mode-hear" name="hear"></select></label>
+              <label class="select-field"><span class="field-label">Write</span><select id="mode-write" name="mode"></select></label>
+            </div>
             <fieldset id="write-time" class="write-time"><legend class="field-label">Writing time (seconds)</legend></fieldset>
           </div>
         </section>
@@ -55,10 +58,22 @@
           </div>
           <div id="exclusions" class="help"></div>
           <p id="time-note" class="help" hidden></p>
-          <p class="materials"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="6" width="26" height="34" rx="3" fill="#fffdf8" stroke="#176a5a" stroke-width="2.5"/><path d="M14 15h16M14 22h16M14 29h10" stroke="#9bb6a9" stroke-width="2.5" stroke-linecap="round"/><path d="M33 40l9-19 4 2-9 19-5 2z" fill="#ffd85a" stroke="#8a6a12" stroke-width="2" stroke-linejoin="round"/></svg><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="9" width="34" height="27" rx="3" fill="#fff" stroke="#176a5a" stroke-width="2.5"/><path d="M11 18c4-4 7 4 11 0s7 4 10 0" fill="none" stroke="#2b6cb0" stroke-width="2.5" stroke-linecap="round"/><rect x="31" y="34" width="14" height="5" rx="2.5" transform="rotate(-35 38 36)" fill="#2b6cb0"/></svg><span>Get paper and a pencil, or a mini whiteboard and marker.</span></p>
           <button id="start" type="button" class="primary-button" disabled>Start Dictation <span lang="zh-Hans">开始听写</span></button>
         </section>
       </div>
+    </section>
+
+    <section id="ready-screen" class="setup-screen" aria-labelledby="ready-title" hidden>
+      <div class="panel center-panel"><div class="panel-body">
+        <h1 id="ready-title" tabindex="-1">Get ready to write</h1>
+        <div class="materials">
+          <div class="material"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="6" width="26" height="34" rx="3" fill="#fffdf8" stroke="#176a5a" stroke-width="2.5"/><path d="M14 15h16M14 22h16M14 29h10" stroke="#9bb6a9" stroke-width="2.5" stroke-linecap="round"/><path d="M33 40l9-19 4 2-9 19-5 2z" fill="#ffd85a" stroke="#8a6a12" stroke-width="2" stroke-linejoin="round"/></svg><strong>Paper and a pencil</strong></div>
+          <span class="material-or">or</span>
+          <div class="material"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="9" width="34" height="27" rx="3" fill="#fff" stroke="#176a5a" stroke-width="2.5"/><path d="M11 18c4-4 7 4 11 0s7 4 10 0" fill="none" stroke="#2b6cb0" stroke-width="2.5" stroke-linecap="round"/><rect x="31" y="34" width="14" height="5" rx="2.5" transform="rotate(-35 38 36)" fill="#2b6cb0"/></svg><strong>A mini whiteboard and marker</strong></div>
+        </div>
+        <button id="ready-start" type="button" class="primary-button">I’m ready <span lang="zh-Hans">准备好了</span></button>
+        <button id="ready-back" type="button" class="text-button">← Back</button>
+      </div></div>
     </section>
 
     <section id="browse-panel" class="browse-screen" aria-labelledby="browse-title" hidden>
@@ -145,6 +160,6 @@
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-c2"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-c3"></script>
 </body>
 </html>
