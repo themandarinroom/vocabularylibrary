@@ -2,7 +2,7 @@
 // learning record. The shared card says "Completed ✓" and "Matches N of N", which would be untrue here, so Dictation
 // draws its own content and imports the shared parts unchanged (Owner-approved option B). No pictures, so no CORS.
 import { CARD, DEFAULT_FORMAT, wrapLines } from '../learning-record-export/card.mjs';
-import { summaryRows } from './model/summary.mjs?v=dictation-f1';
+import { summaryRows } from './model/summary.mjs?v=dictation-f2';
 
 const { width: W, height: H, margin: M, textWidth: TW } = CARD;
 const FOOTER = H - M - 40;
@@ -109,9 +109,11 @@ export function drawSummaryCard(ctx, summary, { emblem, format = DEFAULT_FORMAT 
     }
     return cy - 62 * f; // the last line's baseline
   };
-  const steps = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7], fit = steps.find(f => column(f, false) <= FOOTER - 44) || steps.at(-1);
+  const raise = summary.notes.length ? 34 : 0, small = font(500, 20); // the notes take the last line; the statement moves up
+  const steps = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7], fit = steps.find(f => column(f, false) <= FOOTER - 44 - raise) || steps.at(-1);
   const detailsBottom = column(fit, true);
-  wrapLines(summary.statement, TW, t => measure(t, font(500, 23))).slice(0, 3).forEach((line, i) => write(line, M, FOOTER + i * 30, font(500, 23), CARD.muted));
+  wrapLines(summary.statement, TW, t => measure(t, font(500, 23))).slice(0, 3).forEach((line, i) => write(line, M, FOOTER - raise + i * 30, font(500, 23), CARD.muted));
+  summary.notes.reduce((x, note) => { write(note, x, FOOTER + 62, small, CARD.muted); return x + measure(note, small) + 28; }, M);
 
   // The words, in four labelled groups (the label carries the meaning; colour only supports it).
   const box = CONTENT_BOX, layout = layoutGroups(summary.groups, box, measure), f = layout.scale;

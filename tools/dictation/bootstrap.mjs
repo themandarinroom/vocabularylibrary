@@ -2,7 +2,7 @@
 // Same pattern as Bingo Solo, Build the Great Wall and Tarsia Puzzle. Dictation uses Listening Core's
 // Production-locked runtime (one Firebase app for vocabulary and Teacher Voice).
 export async function bootGame({ loadConfig = () => import('../listening-core/shared/solo-runtime-config.mjs'),
-  loadApp = () => import('./app.mjs?v=dictation-f1'), document: doc = globalThis.document,
+  loadApp = () => import('./app.mjs?v=dictation-f2'), document: doc = globalThis.document,
   reload = () => globalThis.location.reload(), schedule = setTimeout, unschedule = clearTimeout } = {}) {
   const status = doc.getElementById('boot-status'), retry = doc.getElementById('boot-retry');
   let timer;

@@ -4,7 +4,7 @@ import { displayPinyin, displayHanzi, displayEnglish } from '../../vocabulary-ga
 import { formatDuration } from '../../learning-record/record.mjs';
 import { getMode } from './modes.mjs';
 import { timeSpentMs } from './clock.mjs';
-import { finalState } from './session.mjs?v=dictation-f1';
+import { finalState } from './session.mjs?v=dictation-f2';
 
 export const SUMMARY_STATEMENT = 'This summary records the student’s own self-assessment of handwritten answers during a timed Dictation session.'; // D-17 draft
 export const SELF_ASSESSMENT_NOTE = 'Self-assessment: the student checked their own handwritten answers.';
@@ -16,6 +16,10 @@ export const SUMMARY_GROUPS = Object.freeze([
   Object.freeze({ id: 'first-attempt', label: 'Correct on first attempt' }),
   Object.freeze({ id: 'not-assessed', label: 'Not assessed' })
 ]);
+
+// The notes for the words marked * and ** in a learning intention, in the order they are marked (Owner, 19 Dec).
+const TERMS = Object.freeze({ Pinyin: 'Romanised pronunciation', Hanzi: 'Chinese characters' });
+export const learningNotes = text => [...text.matchAll(/(Pinyin|Hanzi)(\*+)/g)].map(m => m[2] + TERMS[m[1]]);
 
 // A round counts once every word in it has been checked.
 export function roundsCompleted(session) {
@@ -52,7 +56,7 @@ export function buildSummary({ session, items, sets, student = {} }) {
     timeSpent: formatDuration(timeSpentMs(session.clock, session.clock.endedAt)),
     counts: { selected, assessed, firstAttempt: size('first-attempt'), improved: size('improved'), needsPractice: size('needs-practice'), notAssessed: size('not-assessed') },
     rounds,
-    learningIntention: mode.learningIntention, successCriteria: mode.successCriteria,
+    learningIntention: mode.learningIntention, successCriteria: mode.successCriteria, notes: learningNotes(mode.learningIntention),
     statement: SUMMARY_STATEMENT, note: SELF_ASSESSMENT_NOTE,
     groups: groups.filter(g => g.words.length)
   };

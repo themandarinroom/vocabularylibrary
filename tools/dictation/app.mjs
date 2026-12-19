@@ -10,15 +10,15 @@ import { displayPinyin, displayHanzi, displayEnglish } from '../vocabulary-games
 import { dictationCatalogue, buildPool, spokenPrompt, dictationOrder, newSeed } from './model/pool.mjs';
 import { MODES, WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
 import { createSequencer, REPETITIONS, TIMING } from './model/sequencer.mjs';
-import { createSession, reduce, dictatedCount, isExpired, initialCounts, unresolvedKeys, improvedKeys, answerKeys } from './model/session.mjs?v=dictation-f1';
-import { answerCards } from './model/answers.mjs?v=dictation-f1';
+import { createSession, reduce, dictatedCount, isExpired, initialCounts, unresolvedKeys, improvedKeys, answerKeys } from './model/session.mjs?v=dictation-f2';
+import { answerCards } from './model/answers.mjs?v=dictation-f2';
 import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
-import { createSummaryPanel } from './summary-panel.mjs?v=dictation-f1';
-import { reviewChoices } from './model/review.mjs?v=dictation-f1';
-import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-f1';
-import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-f1';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-f1';
+import { createSummaryPanel } from './summary-panel.mjs?v=dictation-f2';
+import { reviewChoices } from './model/review.mjs?v=dictation-f2';
+import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-f2';
+import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-f2';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-f2';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';

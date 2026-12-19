@@ -6,7 +6,7 @@
 //  - one reusable audio element, unlocked by the Start Dictation tap, so later automatic plays are allowed on iPad;
 //  - the Owner's spoken hint after the Chinese word (他 → "male", 她 → "female").
 import { createAudioPlayer } from '../../listening-core/audio-player.mjs';
-import { speak, cancelSpeech, unlockSpeech, canSpeak, teacherRate } from './voices.mjs?v=dictation-f1';
+import { speak, cancelSpeech, unlockSpeech, canSpeak, teacherRate } from './voices.mjs?v=dictation-f2';
 
 // 0.1 s of silence (8 kHz mono WAV), played inside the Start tap to unlock the shared audio element.
 export function silentWavUrl() {

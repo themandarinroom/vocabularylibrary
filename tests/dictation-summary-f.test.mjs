@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createSession, reduce } from '../tools/dictation/model/session.mjs';
-import { buildSummary, summaryRows, summaryLine, roundsCompleted, SUMMARY_GROUPS } from '../tools/dictation/model/summary.mjs';
+import { buildSummary, summaryRows, summaryLine, roundsCompleted, learningNotes, SUMMARY_GROUPS } from '../tools/dictation/model/summary.mjs';
 import { drawSummaryCard, layoutGroups, CONTENT_BOX } from '../tools/dictation/summary-card.mjs';
 import { CARD, FORMATS } from '../tools/learning-record-export/card.mjs';
 import { recordFileName } from '../tools/learning-record-export/export.mjs';
-import { MODE_ORDER } from '../tools/dictation/model/modes.mjs';
+import { MODES, MODE_ORDER } from '../tools/dictation/model/modes.mjs';
 
 const T0 = new Date(2026, 11, 19, 10, 0, 0).getTime();
 const SETS = [{ id: 'x', title: 'Countries I' }, { id: 'y', title: 'A Rather Long Vocabulary Set Title About Wild Animals II' }];
@@ -80,10 +80,18 @@ test('card: all ten modes fit on A5 and A6 with two long set titles; the details
     texts.length = 0;
     const s = buildSummary({ session: reduce(start(20, modeId, ['x', 'y']), { type: 'deadline' }), items: itemsOf(20), sets: SETS, student: { firstName: 'M'.repeat(12), className: '5B' } });
     const drawn = drawSummaryCard(ctx, s, { format });
-    assert.equal(transform[0], format.width / CARD.width); assert(drawn.detailsBottom <= CARD.height - CARD.margin - 80, `${modeId} ${drawn.detailsBottom}`);
-    for (const t of ['Learning Summary', 'Learning intention', 'Success criteria', s.note, 'Not assessed (20)']) assert(texts.includes(t), `${modeId}: ${t}`);
+    assert.equal(transform[0], format.width / CARD.width); assert(drawn.detailsBottom <= CARD.height - CARD.margin - 40 - 44 - (s.notes.length ? 34 : 0), `${modeId} ${drawn.detailsBottom}`);
+    for (const t of ['Learning Summary', 'Learning intention', 'Success criteria', s.note, 'Not assessed (20)', ...s.notes]) assert(texts.includes(t), `${modeId}: ${t}`);
     assert(!texts.some(t => /Completed ✓|Matches/.test(t)));
   }
+});
+
+test('notes: every marked word has its note, in order, and only marked words have one (Owner, 19 Dec)', () => {
+  const notes = id => learningNotes(MODES[id].learningIntention), py = 'Romanised pronunciation', hz = 'Chinese characters';
+  assert.equal(MODES['en-english-pinyin-hanzi'].learningIntention, 'I am learning to recall Mandarin words in both Pinyin* and Hanzi** from their English meaning.');
+  assert.equal(MODES['en-english-pinyin-hanzi'].successCriteria, 'I can listen to an English word and write the English word, the Pinyin and the Hanzi, then check my own answers.');
+  assert.deepEqual(notes('en-english-pinyin-hanzi'), [`*${py}`, `**${hz}`]); assert.deepEqual(notes('zh-pinyin'), [`*${py}`]); assert.deepEqual(notes('zh-hanzi'), [`*${hz}`]); assert.deepEqual(notes('zh-english'), []);
+  for (const id of MODE_ORDER) { assert.equal(notes(id).length, (MODES[id].learningIntention.match(/Pinyin|Hanzi/g) || []).length, id); assert(!/\*|Chinese characters/.test(MODES[id].successCriteria), id); }
 });
 
 test('privacy: the name and class never reach the session, storage, an address or a request', () => {
