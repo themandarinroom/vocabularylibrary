@@ -10,6 +10,12 @@ import { getMode } from './modes.mjs';
 
 // ---- Catalogue ----
 
+// Sets published without a cover of their own get the picture the website's Vocabulary page shows for them
+// (Owner, 19 Dec), cropped from its topic-covers-transparent.png. A cover saved in the editor always wins.
+const NUMBERS_COVER = new URL('../assets/covers/numbers.webp', import.meta.url).href;
+const FAMILY_COVER = new URL('../assets/covers/family.webp', import.meta.url).href;
+export const DEFAULT_COVERS = Object.freeze({ 'prep-numbers': NUMBERS_COVER, 'year2-family': FAMILY_COVER, 'year3-age': NUMBERS_COVER });
+
 // One read of the published sets (the caller passes the raw sets from the shared store). Covers and display fields
 // come from the Vocabulary Games adapter; aiEnabled comes from the raw item, as in Listening Core.
 export function dictationCatalogue(rawSets) {
@@ -18,7 +24,7 @@ export function dictationCatalogue(rawSets) {
   for (const raw of Array.isArray(rawSets) ? rawSets : []) for (const item of Array.isArray(raw?.items) ? raw.items : [])
     ai.set(`${raw.id}\u0000${typeof item?.id === 'string' ? item.id.trim() : ''}`, item?.audio?.aiEnabled !== false);
   const withAi = sets.filter(set => set.items.length).map(set => Object.freeze({ ...set,
-    yearLevel: yearNumber(set.yearLevel),
+    yearLevel: yearNumber(set.yearLevel), cover: set.cover || DEFAULT_COVERS[set.id] || '',
     items: Object.freeze(set.items.map(item => Object.freeze({ ...item, aiEnabled: ai.get(`${set.id}\u0000${item.id}`) !== false }))) }));
   withAi.sort((a, b) => (a.yearLevel ?? 99) - (b.yearLevel ?? 99) || a.title.localeCompare(b.title));
   return { sets: Object.freeze(withAi), diagnostics };

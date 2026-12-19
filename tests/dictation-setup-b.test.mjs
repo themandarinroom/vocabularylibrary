@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { DEFAULT_COVERS } from '../tools/dictation/model/pool.mjs';
 import { MODES, MODE_ORDER, DEFAULT_MODE, WRITE_SECONDS, DEFAULT_WRITE_SECONDS, MAX_SETS, SESSION_MS } from '../tools/dictation/model/modes.mjs';
 import { dictationCatalogue, buildPool, identityKey, englishSenses, tonedPinyinKey, spokenPrompt, promptKey, answerParts,
   ambiguityGroups, dictationOrder, seededRandom, PROMPT_HINTS, yearNumber } from '../tools/dictation/model/pool.mjs';
@@ -39,6 +40,17 @@ test('catalogue: published, non-empty sets only, sorted by year; covers and AI p
   assert.equal(numbers.items.find(i => i.id === 'no-english').aiEnabled, false);
   assert.equal(numbers.items.find(i => i.id === 'ten').aiEnabled, true);
   assert.equal(numbers.yearLevel, 3); assert.equal(yearNumber('0'), 0); assert.equal(yearNumber(''), null); assert.equal(yearNumber(9), null);
+});
+
+test('sets without a saved cover use the website picture; a saved cover always wins', () => {
+  const one = [item('a', '一', 'yī', 'one')];
+  const cover = (id, extra) => dictationCatalogue([raw(id, 2, one, extra)]).sets[0].cover;
+  for (const id of ['prep-numbers', 'year2-family', 'year3-age']) {
+    assert.equal(cover(id, { coverImage: null }), DEFAULT_COVERS[id]);
+    assert(fs.statSync(new URL(DEFAULT_COVERS[id])).size > 1000, `${id}: the picture file exists`);
+  }
+  assert.equal(cover('year2-family', { coverImage: 'https://example.org/own.png' }), 'https://example.org/own.png');
+  assert.equal(cover('year2-other', { coverImage: null }), '', 'other sets keep the 文 placeholder');
 });
 
 test('dedup merges only genuinely identical words (characters + Pinyin + English senses)', () => {
