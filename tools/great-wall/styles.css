@@ -80,20 +80,27 @@ select{width:100%;padding:13px 12px;background:#fff;border:1px solid #9bb6a9;bor
 @keyframes invite{0%,100%{box-shadow:0 6px 0 #0f4d40,0 0 0 0 #2b9c7255}50%{box-shadow:0 6px 0 #0f4d40,0 0 0 12px #2b9c7200}}
 @keyframes beat{50%{transform:scale(1.15)}}
 .prompt{margin:10px 0 8px;font-size:16px;color:var(--muted);text-align:center}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .choice{position:relative;min-height:112px;border:3px solid #c3d7bf;border-radius:18px;background:#fffdf8;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:10px;box-shadow:0 4px 0 #c3d7bf;overflow:hidden}
 .choice:disabled{cursor:default}
 .choice:not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 #c3d7bf}
 @media(hover:hover) and (pointer:fine){.choice:not(:disabled):hover{border-color:var(--deep)}}
-.choices:not(.mode-picture) .choice:disabled:not(.tried):not(.right){opacity:.75}
+.choices:not(.mode-picture) .choice:disabled:not(.right){opacity:.75}
 .choice .hanzi{font-size:clamp(34px,4.4vw,54px);font-weight:650;line-height:1.2;overflow-wrap:anywhere;text-align:center}
 .choice img{width:100%;height:100%;max-height:150px;object-fit:contain;pointer-events:none}
 .mode-picture .choice{aspect-ratio:1/1;min-height:0;padding:8px;background:#fff}
 .count-3 .choice:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 6px)}
-.choice.tried{opacity:.4;border-style:dashed;box-shadow:none}
 .choice.right{border-color:#2b9c72;background:#e5f4e7;box-shadow:0 4px 0 #2b9c72}
 .choice.right::after{content:"✓";position:absolute;top:6px;right:10px;font-size:26px;font-weight:900;color:#1f704d}
 .choice.shake{animation:shake 360ms ease-in-out}
+/* Answer display (Pictures / English): an English meaning sits in the same card, centred, wrapping by word. */
+.choice .meaning{max-width:100%;font-size:22px;font-weight:750;line-height:1.2;text-align:center;color:var(--ink);overflow-wrap:break-word;hyphens:manual}
+.choice .meaning.medium{font-size:19px}.choice .meaning.long{font-size:16px}
+.choices:not(.mode-picture) .choice{display:grid;place-items:center}.choices:not(.mode-picture) .choice>*{grid-area:1/1}.choice .off{visibility:hidden}
+/* A lightweight text control: no border, fill or shadow; the padding keeps an invisible touch target of
+   at least 120 × 44 px. Keyboard focus uses the game's standard focus outline. */
+.display-toggle{display:flex;align-items:center;justify-content:center;margin:12px auto 0;min-height:48px;min-width:120px;padding:8px 20px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--deep);font-size:16px;font-weight:400;line-height:1.2}
+@media(hover:hover) and (pointer:fine){.display-toggle:hover{text-decoration:underline;text-underline-offset:3px}}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .place-area{text-align:center;padding:16px;border:2px dashed #e3b64b;border-radius:18px;background:#fff8e2}
 .earned-stone{width:120px;height:46px;margin:6px auto 12px;border-radius:7px;background:var(--stone-new);border:2px solid var(--mortar);background:linear-gradient(#efdcb6,#dcc196);box-shadow:inset 4px 5px 0 #fbf0d8cc,inset -5px -6px 0 #a98c6680,0 6px 14px #8f7a5c55;animation:bob 1.4s ease-in-out infinite}
@@ -208,9 +215,14 @@ footer.site-footer{display:grid;width:min(100% - 56px,1124px);margin:0 auto;padd
   .play-panel{max-width:720px;width:100%;margin:0 auto}
   .choices.count-4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .choices.count-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .count-3 .choice:last-child{grid-column:auto;width:auto}
+  .count-3 .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
   .choice{min-height:100px}
   .mode-picture .choice{aspect-ratio:auto;height:clamp(96px,16dvh,170px)}
+  /* Room for the answer-display button with Production-size pictures and scene: same Listen height and
+     spacing as landscape. */
+  .listen-button{min-height:62px}
+  .prompt{margin:6px 0}
+  .display-toggle{margin-top:6px;min-height:44px}
 }
 @media(max-width:760px){.setup-grid{grid-template-columns:1fr}.boxes{grid-template-columns:repeat(3,minmax(0,1fr))}.footer{gap:8px}footer.site-footer{grid-template-columns:1fr;text-align:center;gap:4px}.site-footer span{text-align:center!important}}
 @media(max-width:560px){
@@ -218,6 +230,7 @@ footer.site-footer{display:grid;width:min(100% - 56px,1124px);margin:0 auto;padd
   .choices.count-4{grid-template-columns:1fr 1fr}
   .choices.count-3{grid-template-columns:1fr 1fr}.count-3 .choice:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 6px)}
   .choice{min-height:84px}.choice .hanzi{font-size:34px}
+  .choice .meaning{font-size:19px}.choice .meaning.medium{font-size:17px}.choice .meaning.long{font-size:15px}
   .listen-button{min-height:62px;font-size:21px}
   .phase-badge{font-size:10px}
 }
@@ -225,7 +238,8 @@ footer.site-footer{display:grid;width:min(100% - 56px,1124px);margin:0 auto;padd
 @media(min-width:901px) and (max-height:860px){
   .game-screen{padding-top:10px}
   .listen-button{min-height:62px}
-  .choice{min-height:96px}.mode-picture .choice{aspect-ratio:auto;height:clamp(96px,calc((100dvh - var(--header) - 260px) / 2),170px)}
+  .choice{min-height:96px}.mode-picture .choice{aspect-ratio:auto;height:clamp(96px,calc((100dvh - var(--header) - 282px) / 2),170px)}
+  .display-toggle{margin-top:6px;min-height:44px}
   .prompt{margin:6px 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

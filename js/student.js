@@ -1,7 +1,7 @@
 import { getSet, watchSet } from "./vocabulary-store.js?v=cloud-sync-1";
 import { canUseAiVoice, speakMandarin, playTeacherVoice } from "./audio.js";
 import { cacheSafeAudioUrl, watchTeacherVoice } from "./teacher-voice-cloud.js";
-import { createVocabularyListeningBreak, formatBreakTime } from "./vocabulary-listening-break.js?v=listening-break-1";
+import { createVocabularyListeningBreak, formatBreakTime } from "./vocabulary-listening-break.js?v=listening-break-2";
 
 const params = new URLSearchParams(location.search);
 let set = await getSet(params.get("set"));
