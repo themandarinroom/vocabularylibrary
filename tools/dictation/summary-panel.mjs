@@ -4,8 +4,8 @@
 // stored, put in the session or sent anywhere. Making and saving the summary is not limited by the 15 minutes.
 import { DEFAULT_FORMAT, FORMATS } from '../learning-record-export/card.mjs';
 import { canvasToPngBlob, recordFileName, saveLearningRecord, prefersShareSheet } from '../learning-record-export/export.mjs';
-import { buildSummary, summaryLine } from './model/summary.mjs?v=dictation-f2';
-import { drawSummaryCard } from './summary-card.mjs?v=dictation-f2';
+import { buildSummary, summaryLine } from './model/summary.mjs?v=dictation-h1';
+import { drawSummaryCard } from './summary-card.mjs?v=dictation-h1';
 
 const $ = id => document.getElementById(id);
 // Messages never claim the file was saved: neither a download starting nor the share sheet closing proves it.

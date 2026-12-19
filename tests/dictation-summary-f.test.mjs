@@ -100,3 +100,10 @@ test('privacy: the name and class never reach the session, storage, an address o
   const app = read('app.mjs'); assert(!/sp-name|sp-class/.test(app), 'the page itself never reads them'); assert(app.includes('summaryPanel?.close(); summaryPanel = null;'));
   const session = finish(mixed()), before = JSON.stringify(session); summaryOf(session, 6, { firstName: 'Mia', className: '5B' }); assert.equal(JSON.stringify(session), before);
 });
+
+test('focus: the name and class fields show one thin edge, never a ring around the label too (Owner, 19 Dec)', () => {
+  const css = fs.readFileSync(new URL('../tools/dictation/styles.css', import.meta.url), 'utf8');
+  assert(css.includes('label.cp-field:has(input:focus-visible){outline:none}'));
+  assert.match(css, /\.cp-field input:focus,[^{]*\{outline:2px solid #17685a/);
+  assert(css.includes('label:has(input:focus-visible) input{outline:none}'), 'choices: the label has the ring, so the input has none');
+});

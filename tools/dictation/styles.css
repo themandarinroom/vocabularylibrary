@@ -9,7 +9,10 @@ body{margin:0;background:#fff}
 button,input,select{font:inherit;touch-action:manipulation}
 button,a,label,select{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}button:disabled{cursor:default}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,label:has(input:focus-visible){outline:4px solid #e09b16;outline-offset:4px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #e09b16;outline-offset:4px}
+/* One ring only. Choices: around the whole label. Text fields always match :focus-visible, even after a tap, so they get a thin green edge. */
+label:has(input:focus-visible){outline:4px solid #e09b16;outline-offset:4px}label:has(input:focus-visible) input{outline:none}
+label.cp-field:has(input:focus-visible){outline:none}.cp-field input:focus,label.cp-field:has(input:focus-visible) input{outline:2px solid #17685a;outline-offset:0;border-color:#17685a}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .skip-link{position:absolute;left:10px;top:-100px;padding:12px;background:#fff;z-index:20}.skip-link:focus{top:10px}
 .phase-badge{font-size:12px;font-weight:700;border:1px solid var(--line);padding:9px 12px;border-radius:30px;background:var(--paper)}
