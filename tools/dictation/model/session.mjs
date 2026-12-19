@@ -1,12 +1,12 @@
-// Dictation v0.1: the session record (pure, serialisable): the dictation itself, every way it ends (Phase C) and the
-// student's own answer checking (Phase D). Review (Phase E) adds its own actions to the same object.
-// phase: dictating → reveal-ready → checking → review-offer → ended (the deadline can end any of them).
+// Dictation v0.1: the session record (pure, serialisable): the dictation itself, every way it ends (Phase C), the
+// student's own answer checking (Phase D) and practising the words that were not right yet (Phase E).
+// phase: dictating → reveal-ready → checking → review-offer → reviewing ⇄ round-end → ended (the deadline can end any).
 // No student name or class is ever stored here.
 import { deadlineFrom } from './clock.mjs';
 import { getMode, WRITE_SECONDS } from './modes.mjs';
 
 export const SESSION_VERSION = 1;
-// mastered: every word correct. checked: every checked word correct, but some words were never assessed.
+// mastered: every word correct, at once or through practice. checked: the same, but some words were never assessed.
 export const END_REASONS = Object.freeze(['mastered', 'checked', 'finished-early', 'deadline']);
 
 /**
@@ -46,6 +46,12 @@ function confirmed(session) {
 // The session ended before "I've checked my answers": fully ticked words count, everything else stays not assessed.
 const unconfirmed = session => mapItems(session, item => allTicked(session, item) ? withInitial(item, 'correct', item.initial.parts) : item);
 
+// Round 1 is Review Practice, later rounds are Focus Practice: the same steps with only the words still not right.
+const atWord = (round, queue, index) => ({ round, queue, index, step: 'choose', wrong: [], chosen: false });
+const reviewing = (session, step) => session.phase === 'reviewing' && session.review.step === step;
+const complete = (session, now) => ({ ...session, phase: 'ended', clock: { ...session.clock, endedAt: Math.min(now, session.clock.deadlineAt),
+  endReason: initialCounts(session).unassessed ? 'checked' : 'mastered' } });
+
 export function reduce(session, action) {
   if (!session) return session;
   switch (action.type) {
@@ -75,14 +81,34 @@ export function reduce(session, action) {
     }
     case 'confirmChecks': {
       if (session.phase !== 'checking') return session;
-      const next = { ...session, items: confirmed(session), phase: 'review-offer' }, count = initialCounts(next);
-      if (count.incorrect) return next;
-      // Nothing to review: the session is complete and its clock stops.
-      return { ...next, phase: 'ended', clock: { ...session.clock, endedAt: Math.min(action.now, session.clock.deadlineAt), endReason: count.unassessed ? 'checked' : 'mastered' } };
+      const next = { ...session, items: confirmed(session), phase: 'review-offer' };
+      return unresolvedKeys(next).length ? next : complete(next, action.now); // nothing to practise: the clock stops
     }
     case 'changeTicks': // a button tapped too soon: back to the ticks, before any review has started
       if (session.phase !== 'review-offer') return session;
       return { ...session, phase: 'checking', items: mapItems(session, item => withInitial(item, 'unassessed', Object.fromEntries(Object.entries(item.initial.parts).filter(([, on]) => on)))) };
+    case 'startRound': {
+      if (session.phase !== 'review-offer' && session.phase !== 'round-end') return session;
+      return { ...session, phase: 'reviewing', review: atWord((session.review?.round || 0) + 1, unresolvedKeys(session), 0) };
+    }
+    case 'choose': { // a wrong choice costs nothing: it is set aside and the student tries again
+      if (!reviewing(session, 'choose') || session.review.chosen || session.review.wrong.includes(action.key)) return session;
+      const { review } = session, right = action.key === review.queue[review.index];
+      return { ...session, review: right ? { ...review, chosen: true } : { ...review, wrong: [...review.wrong, action.key] } };
+    }
+    case 'toWrite': // after the right choice, or when there is nothing to choose from
+      if (!reviewing(session, 'choose') || !(session.review.chosen || action.noChoices)) return session;
+      return { ...session, review: { ...session.review, step: 'write' } };
+    case 'readyToCheck':
+      return reviewing(session, 'write') ? { ...session, review: { ...session.review, step: 'check' } } : session;
+    case 'selfAssess': {
+      if (!reviewing(session, 'check')) return session;
+      const { round, queue, index } = session.review, key = queue[index], item = session.items[key];
+      const entry = { round, result: action.gotIt ? 'got-it' : 'not-yet' };
+      const next = { ...session, items: { ...session.items, [key]: { ...item, review: [...item.review, entry] } } };
+      if (index + 1 < queue.length) return { ...next, review: atWord(round, queue, index + 1) };
+      return unresolvedKeys(next).length ? { ...next, phase: 'round-end' } : complete(next, action.now);
+    }
     case 'finishEarly':
     case 'deadline':
     case 'mastered': {
@@ -105,7 +131,15 @@ export function initialCounts(session) {
   for (const item of Object.values(session.items)) count[item.initial.status]++;
   return count;
 }
-// The words to practise, in dictation order.
-export const incorrectKeys = session => session.order.filter(key => session.items[key].initial.status === 'incorrect');
+// The four states of a word (Owner brief §9), always worked out from the record and never stored. The first dictation's
+// result stays as it was: practice can only add "improved".
+export function finalState(item) {
+  if (item.initial.status === 'correct') return 'first-attempt';
+  if (item.initial.status !== 'incorrect') return 'not-assessed';
+  return item.review.some(r => r.result === 'got-it') ? 'improved' : 'needs-practice';
+}
+const keysIn = state => session => session.order.filter(key => finalState(session.items[key]) === state);
+export const unresolvedKeys = keysIn('needs-practice'); // in dictation order (D-13)
+export const improvedKeys = keysIn('improved');
 export const dictatedCount = session => Object.values(session.items).filter(item => item.dictated).length;
 export const isExpired = (session, now) => !ended(session) && now >= session.clock.deadlineAt;

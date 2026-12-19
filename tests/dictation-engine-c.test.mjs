@@ -209,7 +209,11 @@ test('reuse and safety: shared audio player, no guard calls for scheduled playba
   const player = fs.readFileSync(new URL('../tools/dictation/audio/dictation-player.mjs', import.meta.url), 'utf8');
   assert(player.includes("from '../../listening-core/audio-player.mjs'"));
   assert(!/guard|tap\(\)/.test(player), 'the dictation player never touches the Listening Break guard');
-  assert.equal((app.match(/guard\.tap\(\)/g) || []).length, 1, 'only the deliberate Browse Listen tap is counted');
+  assert.equal((app.match(/guard\.tap\(\)/g) || []).length, 2, 'only deliberate taps are counted: Listen while browsing, Listen again in practice');
+  for (const name of ['function listen(key)', 'function listenAgain()']) {
+    const from = app.indexOf(name);
+    assert(from > 0 && app.slice(from, app.indexOf('\n}', from)).includes('guard.tap()'), name);
+  }
   assert(app.includes('Math.min(SESSION_MS, Number(TEST.sessionMs) || SESSION_MS)'));
   assert(app.includes('dplayer.unlock();\n  const pool'), 'audio is unlocked inside the tap that starts the session');
   assert(app.includes("$('start').addEventListener('click', openReady)") && app.includes("$('ready-start').addEventListener('click', startDictation)"), 'the reminder page comes before the clock starts');

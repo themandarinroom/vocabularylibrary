@@ -189,3 +189,17 @@ h1,h2,h3,p{margin-top:0}p{line-height:1.55}
 .practise-list li{border:1px solid #c6d7ca;border-radius:12px;background:#fff;padding:8px 12px;font-size:15px}.practise-list strong{font-size:20px;font-weight:650}
 #finished .secondary-button{margin-top:10px}
 @media(max-width:600px){.answers-screen{padding:12px 14px 24px}.answers-screen h1 span{margin-left:0}.answers-bar{gap:6px;flex-wrap:nowrap}.answers-bar .session-time{font-size:16px;padding:8px 10px;gap:6px}.answers-bar .session-time-label{display:none}.answers-bar .word-progress{font-size:15px;margin-left:auto}.answers-bar .text-button{padding:10px;flex-shrink:0}.answer-list,.answer-list.several{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Review Practice and Focus Practice (Phase E) ---------- */
+.review-title{font-size:clamp(24px,3.2vw,34px);margin:10px 0 0;outline-offset:4px}.review-title span{display:inline-block;color:var(--red);margin-left:8px}.review-title small{font-size:17px;color:var(--muted);margin-left:8px}
+#review .dictation-stage{margin-top:12px}
+.review-audio{margin:8px 0 14px}.review-audio .secondary-button{width:auto;min-width:200px}.review-audio .help{margin:6px 0 0;min-height:20px}
+.review-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.review-choice{min-height:92px;padding:12px;border:2px solid #b9d2c2;border-radius:18px;background:#fff;color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow-wrap:anywhere;line-height:1.25}
+.review-choice span{font-size:22px;font-weight:700}.review-choice .answer-hanzi{font-size:30px;font-weight:650}
+.review-choice:disabled{cursor:default}.review-choice small{font-size:13px;font-weight:700}
+.review-choice.wrong{background:#f3f3ef;border-style:dashed;color:#66736d}.review-choice.right{background:#eaf6ec;border-color:var(--green)}
+.review-write{justify-content:center;margin:14px 0}.review-write .write-prompt-label{margin:0}
+.review-answer{margin:14px 0}.review-answer-part{margin:0 0 8px;font-size:30px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}.review-answer-part small{display:block;font-size:13px;color:var(--muted)}.review-answer-part .answer-hanzi{font-size:42px;font-weight:650}
+.review-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+@media(max-width:600px){.review-choice{min-height:80px;padding:8px}.review-choice span{font-size:18px}.review-choice .answer-hanzi{font-size:26px}#review .reps{gap:6px;flex-wrap:nowrap}#review .reps li{padding:7px 9px;gap:5px;font-size:14px}#review-text{font-size:19px}.review-write .write-prompt-label{width:100%}}

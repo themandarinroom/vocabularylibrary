@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-d2">
+  <link rel="stylesheet" href="./styles.css?v=dictation-e1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -82,10 +82,10 @@
         <h1 id="browse-title" tabindex="-1">Browse your words</h1>
         <p class="help">Take your time: browsing is not timed. Tap Listen to hear a word.</p>
       </div>
-      <section id="listening-break" class="listening-break-panel" aria-labelledby="listening-break-title" hidden>
+      <section id="listening-break" class="listening-break-panel js-break" aria-labelledby="listening-break-title" hidden>
         <h2 id="listening-break-title">Listening Break</h2>
         <p>Take a short break from listening. You can still look at the words.</p>
-        <p class="listening-break-time"><span id="listening-break-time">0:30</span></p>
+        <p class="listening-break-time"><span class="js-break-time">0:30</span></p>
       </section>
       <p id="audio-status" class="audio-status" role="status"></p>
       <ol id="browse-list" class="browse-list"></ol>
@@ -150,6 +150,41 @@
       <div class="browse-foot answers-foot"><button id="confirm-checks" type="button" class="primary-button">I’ve checked my answers</button></div>
     </section>
 
+    <section id="review" class="dictation-screen" aria-labelledby="review-title" hidden>
+      <div class="session-bar answers-bar">
+        <span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span>
+        <span id="review-progress" class="word-progress"></span>
+        <button id="review-finish" type="button" class="text-button">Finish early</button>
+      </div>
+      <p class="notice warning time-warning js-time-warning" role="status" hidden>Two minutes left. Keep going, you’re doing well.</p>
+      <h1 id="review-title" class="review-title" tabindex="-1"></h1>
+      <div class="dictation-stage">
+        <ol id="review-steps" class="reps" aria-label="Steps for this word">
+          <li><span class="rep-dot" aria-hidden="true"></span>Choose</li>
+          <li><span class="rep-dot" aria-hidden="true"></span>Write</li>
+          <li><span class="rep-dot" aria-hidden="true"></span>Check</li>
+        </ol>
+        <p id="review-text" class="step-text" role="status"></p>
+        <div id="review-audio" class="review-audio">
+          <button id="review-listen" type="button" class="secondary-button"><span class="review-ear" aria-hidden="true">🔊</span> Listen again</button>
+          <p id="review-audio-status" class="help center" role="status"></p>
+          <section class="listening-break-panel js-break" aria-label="Listening Break" hidden>
+            <h2>Listening Break</h2><p>Listen again opens soon. You can keep working.</p>
+            <p class="listening-break-time"><span class="js-break-time">0:30</span></p>
+          </section>
+        </div>
+        <div id="review-choices" class="review-choices" hidden></div>
+        <p id="review-write" class="write-parts review-write" hidden></p>
+        <div id="review-answer" class="review-answer" hidden></div>
+        <div class="review-actions">
+          <button id="review-to-write" type="button" class="primary-button" hidden>Hide the answer and write it</button>
+          <button id="review-ready" type="button" class="primary-button" hidden>I’m ready to check</button>
+          <button id="review-yes" type="button" class="primary-button" hidden>I got it right</button>
+          <button id="review-no" type="button" class="secondary-button" hidden>Not yet</button>
+        </div>
+      </div>
+    </section>
+
     <section id="finished" class="setup-screen" aria-labelledby="finished-title" hidden>
       <div class="panel center-panel"><div class="panel-body">
         <div id="finished-clock" class="finished-clock" hidden><span class="session-time js-session-time" role="timer" aria-label="Session time left"><span class="clock-icon" aria-hidden="true"></span><span class="js-session-time-text">15:00</span><span class="session-time-label"> left</span></span></div>
@@ -177,6 +212,6 @@
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-d2"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-e1"></script>
 </body>
 </html>

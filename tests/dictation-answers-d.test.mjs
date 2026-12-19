@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createSession, reduce, initialCounts, incorrectKeys, answerKeys, isExpired } from '../tools/dictation/model/session.mjs';
+import { createSession, reduce, initialCounts, unresolvedKeys, answerKeys, isExpired } from '../tools/dictation/model/session.mjs';
 import { saveSession, loadSession } from '../tools/dictation/model/persist.mjs';
 import { answerCards } from '../tools/dictation/model/answers.mjs';
 import { MODE_ORDER, MODES } from '../tools/dictation/model/modes.mjs';
@@ -28,7 +28,7 @@ test('answers open only after the dictation, and ticks are provisional until con
   s = reduce(s, { type: 'confirmChecks', now: T0 + 5000 });
   assert.equal(s.phase, 'review-offer');
   assert.deepEqual(statuses(s), ['correct', 'incorrect', 'incorrect', 'unassessed'], 'a skipped, unticked word is not assessed, never wrong');
-  assert.deepEqual(incorrectKeys(s), ['b', 'c']);
+  assert.deepEqual(unresolvedKeys(s), ['b', 'c']);
   assert.equal(s.clock.deadlineAt, T0 + LIMIT, 'checking never moves the deadline');
 });
 
@@ -81,7 +81,7 @@ test('Finish early while dictating: the words already heard go on to answer chec
   s = reduce(s, { type: 'showAnswers' }); assert.deepEqual(answerKeys(s), ['a', 'b', 'c']);
   const done = reduce(tick(tick(s, 'a', 'pinyin'), 'c', 'pinyin'), { type: 'confirmChecks', now: T0 + 5 });
   assert.equal(done.clock.endReason, 'checked'); assert.deepEqual(statuses(done), ['correct', 'unassessed', 'correct', 'unassessed', 'unassessed']);
-  assert.deepEqual(incorrectKeys(reduce(tick(s, 'a', 'pinyin'), { type: 'confirmChecks', now: T0 + 5 })), ['c']);
+  assert.deepEqual(unresolvedKeys(reduce(tick(s, 'a', 'pinyin'), { type: 'confirmChecks', now: T0 + 5 })), ['c']);
   assert.deepEqual(answerKeys(atReveal()), ['a', 'b', 'c', 'd'], 'after a complete dictation every word is shown');
 });
 
@@ -124,7 +124,9 @@ test('Also correct: only for words with the same prompt and a different answer',
 
 test('page: answers are rendered only by Show Answers; the clock runs on while checking', () => {
   const app = fs.readFileSync(new URL('../tools/dictation/app.mjs', import.meta.url), 'utf8');
-  assert.equal((app.match(/answerCards\(/g) || []).length, 1);
+  const uses = app.split('\n').filter(line => /answerCards\(/.test(line));
+  assert.equal(uses.length, 2, 'Show Answers, and the check step of practice');
+  assert(app.includes("if (step === 'check') {\n    const card = answerCards("), 'practice shows the answer only at its check step');
   const dictation = app.slice(app.indexOf('function renderStep('), app.indexOf('function openReady('));
   assert(!/answerCards|answerParts|displayPinyin|displayHanzi|displayEnglish/.test(dictation), 'nothing on the dictation screen can show an answer');
   assert(app.includes("show('answers'); startClock();"));

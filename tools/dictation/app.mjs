@@ -10,13 +10,14 @@ import { displayPinyin, displayHanzi, displayEnglish } from '../vocabulary-games
 import { dictationCatalogue, buildPool, spokenPrompt, dictationOrder, newSeed } from './model/pool.mjs';
 import { MODES, WRITE_SECONDS, SESSION_MS } from './model/modes.mjs';
 import { createSequencer, REPETITIONS, TIMING } from './model/sequencer.mjs';
-import { createSession, reduce, dictatedCount, isExpired, initialCounts, incorrectKeys, answerKeys } from './model/session.mjs?v=dictation-d2';
-import { answerCards } from './model/answers.mjs?v=dictation-d2';
+import { createSession, reduce, dictatedCount, isExpired, initialCounts, unresolvedKeys, improvedKeys, answerKeys } from './model/session.mjs?v=dictation-e1';
+import { answerCards } from './model/answers.mjs?v=dictation-e1';
 import { remainingMs, clockState, formatClock } from './model/clock.mjs';
 import { safeSessionStorage, saveSession, loadSession, clearSession } from './model/persist.mjs';
-import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-d2';
-import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-d2';
-import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-d2';
+import { reviewChoices } from './model/review.mjs?v=dictation-e1';
+import { createDictationPlayer } from './audio/dictation-player.mjs?v=dictation-e1';
+import { chooseVoice, voicesNow, speak, cancelSpeech } from './audio/voices.mjs?v=dictation-e1';
+import { YEAR_LEVELS, yearName, setupView, toggleSet, toggleYear, normaliseSelection, selectionFromParams, selectionToParams, modeForHear } from './model/setup.mjs?v=dictation-e1';
 
 // Device diagnostics (?diag=1): an on-page event log for the iPad device spike. Never stored or sent anywhere.
 const DIAG = new URLSearchParams(location.search).get('diag') === '1';
@@ -46,11 +47,12 @@ function markPlaying(key) {
 }
 function tickBreak() {
   const active = guard.active();
-  $('listening-break').hidden = !active;
+  for (const el of document.querySelectorAll('.js-break')) el.hidden = !active;
+  $('review-listen').disabled = active;
   $('browse-list').classList.toggle('resting', active);
   if (active) {
     const s = Math.ceil(guard.remainingMs() / 1000);
-    $('listening-break-time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    for (const el of document.querySelectorAll('.js-break-time')) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     if (breakTimer === null) breakTimer = setInterval(tickBreak, 250);
   } else if (breakTimer !== null) { clearInterval(breakTimer); breakTimer = null; }
 }
@@ -167,8 +169,8 @@ const TEST = globalThis.__TMR_DICTATION_TEST__ || {};
 const SESSION_LIMIT_MS = Math.min(SESSION_MS, Number(TEST.sessionMs) || SESSION_MS);
 const SEQ_TIMING = { ...TIMING, ...(TEST.timing || {}) };
 const storage = safeSessionStorage();
-const SCREENS = ['setup', 'ready-screen', 'browse-panel', 'resume-screen', 'dictation', 'answers', 'finished'];
-let session = null, run = null, items = new Map(), monoDeadline = null, clockTimer = null, autoPaused = false;
+const SCREENS = ['setup', 'ready-screen', 'browse-panel', 'resume-screen', 'dictation', 'answers', 'review', 'finished'];
+let session = null, run = null, items = new Map(), monoDeadline = null, clockTimer = null, autoPaused = false, audioUnlocked = false, reviewPlay = 0;
 const diagStart = Date.now();
 
 function log(event, detail) {
@@ -274,6 +276,7 @@ function openReady() {
 // Must be called from the "I'm ready" tap: unlocking audio needs the student's gesture (iPad Safari).
 function startDictation() {
   if (!view?.start || session) return;
+  audioUnlocked = true;
   dplayer.unlock();
   const pool = buildPool(sets, view.start.setIds, view.start.modeId);
   const seed = newSeed();
@@ -318,33 +321,120 @@ function confirmChecks() {
   commit({ type: 'confirmChecks', now: Date.now() }); showFinished();
 }
 
+// ---------- Review Practice and Focus Practice (Phase E) ----------
+// Each word: listen and choose → listen and write → check. The word is read once, automatically, at the first two steps.
+const reviewItem = () => items.get(session.review.queue[session.review.index]);
+const partText = p => `<span class="answer-${p.part}"${langOf(p.part)}>${esc(p.text)}</span>`;
+const choicesNow = () => reviewChoices([...items.values()], reviewItem().key, { modeId: session.config.modeId, seed: session.seed, round: session.review.round });
+
+async function playReview() {
+  const id = ++reviewPlay, item = reviewItem();
+  $('review-audio-status').textContent = 'Listen…';
+  const result = await dplayer.play(item, spokenPrompt(item, session.config.modeId), { id: 'review', speed: 'normal' });
+  if (id !== reviewPlay || session?.phase !== 'reviewing') return;
+  $('review-audio-status').textContent = result === 'ended' ? '' : result === 'error' ? 'The sound did not play. Check the volume, then tap Listen again.' : 'Tap Listen again to hear the word.';
+}
+function stopReviewAudio() { reviewPlay++; dplayer.cancel(); $('review-audio-status').textContent = 'Tap Listen again to hear the word.'; }
+// The student's own tap: the only review playback the Listening Break counts.
+function listenAgain() {
+  if (session?.phase !== 'reviewing') return;
+  if (guard.tap() !== 'allowed') { stopReviewAudio(); $('review-audio-status').textContent = ''; tickBreak(); return; }
+  if (!audioUnlocked) { dplayer.unlock(); audioUnlocked = true; }
+  playReview();
+}
+function startRound() {
+  tickClock();
+  if (!session || session.phase === 'ended') return;
+  if (!audioUnlocked) { dplayer.unlock(); audioUnlocked = true; }
+  commit({ type: 'startRound' }); openReview();
+}
+function openReview({ autoplay = true } = {}) {
+  show('review'); startClock(); tickBreak();
+  if (session.phase === 'reviewing') enterReviewStep(autoplay);
+}
+function enterReviewStep(autoplay = true) {
+  const { review } = session;
+  if (review.step === 'choose' && choicesNow().length < 2) commit({ type: 'toWrite', noChoices: true });
+  for (const key of review.queue.slice(review.index, review.index + 3)) dplayer.prepare(items.get(key), spokenPrompt(items.get(key), session.config.modeId));
+  renderReview();
+  window.scrollTo(0, 0); $('review-title').focus({ preventScroll: true });
+  if (session.review.step === 'check') { reviewPlay++; dplayer.cancel(); $('review-audio-status').textContent = ''; }
+  else if (autoplay) playReview(); else stopReviewAudio();
+}
+function renderReview() {
+  const { round, queue, index, step, wrong, chosen } = session.review, mode = MODES[session.config.modeId];
+  $('review-title').innerHTML = round === 1 ? 'Review Practice <span lang="zh-Hans">复习</span>' : `Focus Practice <span lang="zh-Hans">重点练习</span> <small>Round ${round}</small>`;
+  $('review-progress').textContent = `Word ${index + 1} of ${queue.length}`;
+  const at = ['choose', 'write', 'check'].indexOf(step);
+  [...$('review-steps').children].forEach((li, i) => { li.classList.toggle('done', i < at); li.classList.toggle('active', i === at); });
+  $('review-text').textContent = step === 'choose' ? (chosen ? 'Yes, that’s it!' : wrong.length ? 'Not that one. Listen and try again.' : 'Listen and choose the answer.')
+    : step === 'write' ? 'Listen again and write it on your own.' : 'Check your answer.';
+  $('review-audio').hidden = step === 'check';
+  $('review-choices').hidden = step !== 'choose';
+  if (step === 'choose') $('review-choices').innerHTML = choicesNow().map(choice => {
+    const no = wrong.includes(choice.key), yes = chosen && choice.key === queue[index];
+    return `<button type="button" class="review-choice${no ? ' wrong' : yes ? ' right' : ''}" data-choice="${esc(choice.key)}" ${no || chosen ? 'disabled' : ''}>${choice.parts.map(partText).join('')}${no ? '<small>Not this one</small>' : yes ? '<small>✓ Correct</small>' : ''}</button>`;
+  }).join('');
+  else $('review-choices').innerHTML = ''; // hidden answers are not left in the page
+  $('review-write').hidden = step !== 'write';
+  $('review-write').innerHTML = `<span class="write-prompt-label">Write</span> ${mode.write.split(' + ').map(part => `<strong>${esc(part)}</strong>`).join(' <span class="write-plus">+</span> ')}`;
+  $('review-answer').hidden = step !== 'check';
+  if (step === 'check') {
+    const card = answerCards([...items.values()], session.config.modeId).find(c => c.key === queue[index]), several = card.parts.length > 1;
+    $('review-answer').innerHTML = `${card.parts.map(p => `<p class="review-answer-part">${several ? `<small>${p.label}</small>` : ''}${partText(p)}</p>`).join('')}
+      ${card.context.length ? `<p class="answer-context">${card.context.map(c => `<span${langOf(c.field)}>${esc(c.text)}</span>`).join(' · ')}</p>` : ''}
+      ${card.also.length ? `<p class="answer-also">Also correct: ${card.also.map(esc).join(' or ')}</p>` : ''}
+      ${several ? '<p class="help center">Choose “I got it right” only if every part is right.</p>' : ''}`;
+  } else $('review-answer').innerHTML = '';
+  $('review-to-write').hidden = !(step === 'choose' && chosen);
+  $('review-ready').hidden = step !== 'write';
+  $('review-yes').hidden = $('review-no').hidden = step !== 'check';
+}
+function reviewAction(action) {
+  tickClock(); // a deadline that has just passed wins
+  if (session?.phase !== 'reviewing') return;
+  const before = session.review;
+  commit(action);
+  if (session.phase !== 'reviewing') { showFinished(); return; }
+  if (session.review.step !== before.step || session.review.index !== before.index) enterReviewStep();
+  else { renderReview(); if (session.review.chosen) $('review-to-write').focus({ preventScroll: true }); }
+}
+
 function showFinished() {
-  stopClock(); run?.stop(); run = null; dplayer.cancel(); closeConfirm();
-  const total = session.order.length, heard = dictatedCount(session), count = initialCounts(session);
+  stopClock(); run?.stop(); run = null; reviewPlay++; dplayer.cancel(); closeConfirm();
+  const total = session.order.length, heard = dictatedCount(session), count = initialCounts(session), left = unresolvedKeys(session), improved = improvedKeys(session).length;
   const open = session.phase !== 'ended';
-  const reason = !open ? session.clock.endReason : session.phase === 'review-offer' ? 'review-offer' : session.stoppedEarly ? 'stopped' : 'done';
+  const reason = !open ? session.clock.endReason : ['review-offer', 'round-end'].includes(session.phase) ? session.phase : session.stoppedEarly ? 'stopped' : 'done';
   const titles = { done: 'All words done! <span lang="zh-Hans">全部完成！</span>', deadline: 'Time’s up <span lang="zh-Hans">时间到</span>',
     'finished-early': 'You finished early', stopped: 'You finished early', 'review-offer': 'Good checking! <span lang="zh-Hans">检查好了</span>',
+    'round-end': 'Good practice! <span lang="zh-Hans">练得好！</span>',
     mastered: 'Well done! <span lang="zh-Hans">太棒了！</span>', checked: 'Well done! <span lang="zh-Hans">太棒了！</span>' };
   const listened = heard === total ? `You listened to all ${words(total)}.` : `You listened to ${heard} of ${words(total)}.`;
   const notAssessed = count.unassessed ? ` ${words(count.unassessed)} not assessed.` : '';
+  const firstTime = `${words(count.correct)} correct the first time`, practised = `${words(improved)} improved through practice`;
   const summaries = { done: listened, stopped: listened, mastered: total === 1 ? 'You wrote the word correctly.' : `You wrote all ${words(total)} correctly.`,
     checked: `You wrote ${words(count.correct)} correctly.${notAssessed}`,
-    'review-offer': `${words(count.correct)} correct · ${words(count.incorrect)} to practise.${notAssessed}` };
+    'review-offer': `${words(count.correct)} correct · ${words(count.incorrect)} to practise.${notAssessed}`,
+    'round-end': `${improved ? `${practised} · ` : ''}${words(left.length)} still to practise.` };
+  if (improved && (reason === 'mastered' || reason === 'checked')) summaries[reason] = `${firstTime} · ${practised}.${notAssessed}`;
+  else if (!open && !summaries[reason] && (improved || left.length)) summaries[reason] = `${firstTime}${improved ? ` · ${practised}` : ''}${left.length ? ` · ${words(left.length)} still to practise` : ''}.${notAssessed}`;
   $('finished-title').innerHTML = titles[reason];
   $('finished-summary').textContent = summaries[reason] || `${listened}${count.correct ? ` You ticked ${words(count.correct)} as correct.` : ''}`;
   $('finished-next').textContent = reason === 'done' ? 'Your answers are ready to be revealed. Get your paper or whiteboard ready to check your work.'
     : reason === 'stopped' ? 'Now check the words you have done. Get your paper or whiteboard ready.'
     : reason === 'review-offer' ? 'Would you like to practise these words now?'
+    : reason === 'round-end' ? 'Would you like to keep practising?'
     : 'Everything you have done is kept. Now make your Learning Summary.';
-  const practise = incorrectKeys(session).map(key => items.get(key)).filter(Boolean);
+  const practise = left.map(key => items.get(key)).filter(Boolean);
   $('practise').hidden = !practise.length;
   $('practise-list').innerHTML = practise.map(item => `<li><strong lang="zh-Hans">${esc(displayHanzi(item.chinese))}</strong> <span lang="zh-Latn-pinyin">${esc(displayPinyin(item.pinyin))}</span> <span>${esc(displayEnglish(item.english))}</span></li>`).join('');
   const reveal = reason === 'done' || reason === 'stopped';
   $('show-answers').hidden = !reveal;
-  $('start-review').hidden = $('change-ticks').hidden = reason !== 'review-offer';
+  const offer = reason === 'review-offer' || reason === 'round-end';
+  $('start-review').hidden = !offer; $('change-ticks').hidden = reason !== 'review-offer';
+  $('start-review').textContent = reason === 'round-end' ? `Keep practising ${words(left.length)}` : `Practise ${left.length === 1 ? 'this word' : 'these words'}`;
   $('make-summary').hidden = reveal;
-  $('make-summary').className = reason === 'review-offer' ? 'secondary-button' : 'primary-button';
+  $('make-summary').className = offer ? 'secondary-button' : 'primary-button';
   $('finished-clock').hidden = !open;
   for (const el of document.querySelectorAll('.js-time-warning')) el.hidden = true;
   $('phase-note').hidden = true;
@@ -368,6 +458,7 @@ function restoreSession() {
   syncMono();
   if (isExpired(session, Date.now())) commit({ type: 'deadline' });
   if (session.phase === 'checking') { showAnswers(); return; }
+  if (session.phase === 'reviewing') { openReview({ autoplay: false }); return; } // sound needs a tap after a refresh
   if (session.phase !== 'dictating') { showFinished(); return; }
   const index = Math.min(session.cursor.index, session.order.length - 1);
   $('resume-summary').textContent = `You were on word ${index + 1} of ${session.order.length}. You have ${formatClock(remaining())} left.`;
@@ -385,9 +476,10 @@ function finishEarly() {
   closeConfirm(); showFinished();
 }
 function openConfirm() {
-  run?.pause();
+  run?.pause(); if (session.phase === 'reviewing') stopReviewAudio();
   const n = wordsToCheck();
   $('confirm-text').textContent = n ? `The listening stops now. Next, you can check ${n === 1 ? 'the first word' : `the first ${words(n)}`}. The other words are not marked wrong: they are shown as not assessed.`
+    : session.phase === 'reviewing' ? 'Your session ends now and you can make your Learning Summary. Words you have not got right yet stay on your practice list.'
     : 'Your session ends now and you can make your Learning Summary. Words you have not checked are not marked wrong: they are shown as not assessed.';
   $('confirm-finish').hidden = false; $('confirm-no').focus(); }
 function closeConfirm() { $('confirm-finish').hidden = true; }
@@ -422,13 +514,13 @@ $('ready-start').addEventListener('click', startDictation);
 $('ready-back').addEventListener('click', () => { show('setup'); $('start').focus({ preventScroll: true }); });
 $('pause').addEventListener('click', () => { if (!run) return; autoPaused = false; if (run.state.paused) run.resume(); else run.pause(); });
 $('next').addEventListener('click', () => run?.next());
-$('tap-continue').addEventListener('click', () => { dplayer.unlock(); run?.resume(); });
-$('trouble-retry').addEventListener('click', () => { dplayer.unlock(); run?.retry(); });
+$('tap-continue').addEventListener('click', () => { dplayer.unlock(); audioUnlocked = true; run?.resume(); });
+$('trouble-retry').addEventListener('click', () => { dplayer.unlock(); audioUnlocked = true; run?.retry(); });
 $('finish-early').addEventListener('click', openConfirm);
 $('confirm-no').addEventListener('click', () => { closeConfirm(); run?.resume(); });
 $('confirm-yes').addEventListener('click', finishEarly);
 $('confirm-finish').addEventListener('keydown', e => { if (e.key === 'Escape') { closeConfirm(); run?.resume(); } });
-$('resume-continue').addEventListener('click', () => { dplayer.unlock(); syncMono(); enterDictation(Math.min(session.cursor.index, session.order.length - 1)); });
+$('resume-continue').addEventListener('click', () => { dplayer.unlock(); audioUnlocked = true; syncMono(); enterDictation(Math.min(session.cursor.index, session.order.length - 1)); });
 $('resume-new').addEventListener('click', newDictation);
 $('finished-new').addEventListener('click', newDictation);
 $('show-answers').addEventListener('click', showAnswers);
@@ -439,13 +531,20 @@ $('answer-list').addEventListener('change', e => {
 $('confirm-checks').addEventListener('click', confirmChecks);
 $('answers-finish').addEventListener('click', openConfirm);
 $('change-ticks').addEventListener('click', () => { commit({ type: 'changeTicks' }); showAnswers(); });
-$('start-review').addEventListener('click', () => { $('phase-note').hidden = false; $('phase-note').textContent = 'Development preview: practising these words is built in Phase E.'; });
+$('start-review').addEventListener('click', startRound);
+$('review-listen').addEventListener('click', listenAgain);
+$('review-choices').addEventListener('click', e => { const button = e.target.closest('[data-choice]'); if (button) reviewAction({ type: 'choose', key: button.dataset.choice }); });
+$('review-to-write').addEventListener('click', () => reviewAction({ type: 'toWrite' }));
+$('review-ready').addEventListener('click', () => reviewAction({ type: 'readyToCheck' }));
+$('review-yes').addEventListener('click', () => reviewAction({ type: 'selfAssess', gotIt: true, now: Date.now() }));
+$('review-no').addEventListener('click', () => reviewAction({ type: 'selfAssess', gotIt: false, now: Date.now() }));
+$('review-finish').addEventListener('click', openConfirm);
 $('make-summary').addEventListener('click', () => { $('phase-note').hidden = false; $('phase-note').textContent = 'Development preview: the Learning Summary is built in Phase F.'; });
 if (DIAG) $('diagnostics').hidden = false;
 window.addEventListener('pagehide', () => { player.cancel(); dplayer.cancel(); });
 // Leaving the tab pauses this word's audio and writing time; the session clock keeps running (Owner brief §6).
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { player.cancel(); markPlaying(null); if (run && !run.state.paused) { run.pause(); autoPaused = true; } }
+  if (document.hidden) { player.cancel(); markPlaying(null); if (run && !run.state.paused) { run.pause(); autoPaused = true; } if (session?.phase === 'reviewing' && session.review.step !== 'check') stopReviewAudio(); }
   else { tickBreak(); if (session && session.phase !== 'ended') tickClock(); }
 });
 window.addEventListener('storage', e => { if (e.key === DICTATION_BREAK_KEY) tickBreak(); });
