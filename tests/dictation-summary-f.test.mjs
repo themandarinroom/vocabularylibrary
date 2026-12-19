@@ -107,3 +107,10 @@ test('focus: the name and class fields show one thin edge, never a ring around t
   assert.match(css, /\.cp-field input:focus,[^{]*\{outline:2px solid #17685a/);
   assert(css.includes('label:has(input:focus-visible) input{outline:none}'), 'choices: the label has the ring, so the input has none');
 });
+
+test('page footer: maker, copyright and version, in the same format as the other listening activities', () => {
+  const footer = tool => fs.readFileSync(new URL(`../tools/${tool}/index.html`, import.meta.url), 'utf8').match(/<footer class="site-footer">.*<\/footer>/)[0];
+  const shape = html => html.replace(/<span>[^<]* v[\d.]+ · \w+ \d{4}<\/span>/, '<span>VERSION</span>');
+  assert.equal(shape(footer('dictation')), shape(footer('great-wall')));
+  assert(footer('dictation').includes('<span>Dictation v0.1 · Dec 2026</span>'));
+});
