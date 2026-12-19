@@ -71,60 +71,60 @@ function setCard(set, checked, disabled) {
   return `<label class="set-card${checked ? ' chosen' : ''}${disabled ? ' full' : ''}">
     <input type="checkbox" name="set" value="${esc(set.id)}" ${checked ? 'checked' : ''}>
     <span class="set-cover">${cover}</span>
-    <span class="set-text"><strong>${esc(set.title)}</strong>${set.chineseTitle ? `<span lang="zh-Hans">${esc(set.chineseTitle)}</span>` : ''}<small>${esc(yearName(set.yearLevel))} · ${set.items.length} words</small></span>
+    <span class="set-text"><strong>${esc(set.title)}</strong>${set.chineseTitle ? `<span lang="zh-Hans">${esc(set.chineseTitle)}</span>` : ''}<small>${set.items.length} words</small></span>
   </label>`;
 }
 
 function render() {
+  const focused = document.activeElement?.matches?.('#setup input') ? { name: document.activeElement.name, value: document.activeElement.value } : null;
   view = setupView(sets, selection);
   // Until the catalogue has loaded, keep the requested sets (from the URL) instead of dropping them as unknown.
   if (sets.length) selection = view.selection;
   const chosen = new Set(selection.setIds), full = selection.setIds.length >= 2;
 
-  $('year-filter').innerHTML = chip('All year levels', !selection.years.length, 'all') + YEAR_LEVELS.map(y => chip(yearName(y), selection.years.includes(y), y)).join('');
+  $('year-filter').innerHTML = chip('All', !selection.years.length, 'all') + YEAR_LEVELS.map(y => chip(yearName(y), selection.years.includes(y), y)).join('');
   $('set-picker').setAttribute('aria-busy', String(loading));
-  $('set-picker').innerHTML = !sets.length ? `<p class="help">${loading ? 'Loading…' : 'No Vocabulary Sets are available yet.'}</p>`
+  $('set-picker').innerHTML = !sets.length ? `<p class="help">${loading ? 'Loading…' : ''}</p>`
     : !view.groups.length ? '<p class="help">No Vocabulary Sets for these year levels yet.</p>'
     : view.groups.map((g, i) => `<div class="set-group" role="group" aria-labelledby="set-group-${i}"><p class="set-group-title" id="set-group-${i}">${esc(g.label)}</p>
       <div class="set-cards">${g.sets.map(s => setCard(s, chosen.has(s.id), full && !chosen.has(s.id))).join('')}</div></div>`).join('');
 
-  $('chosen-sets').innerHTML = view.chosenSets.length ? view.chosenSets.map(s => `<span class="chosen-chip">${s.cover ? `<img src="${esc(s.cover)}" alt="">` : ''}<span>${esc(s.title)}${s.chineseTitle ? ` <span lang="zh-Hans">${esc(s.chineseTitle)}</span>` : ''}</span>
-      <button type="button" class="chip-remove" data-remove="${esc(s.id)}" aria-label="Remove ${esc(s.title)}">✕</button></span>`).join('')
-    : '<p class="help">No sets chosen yet.</p>';
-  $('word-count').textContent = view.chosenSets.length ? `${view.words} ${view.words === 1 ? 'word' : 'words'} to practise${view.duplicates ? ` (${view.duplicates} repeated ${view.duplicates === 1 ? 'word' : 'words'} counted once)` : ''}. They will be read in a random order.` : '';
+  $('chosen-sets').innerHTML = view.chosenSets.map(s => `<span class="chosen-chip"><span>${esc(s.title)}</span><button type="button" class="chip-remove" data-remove="${esc(s.id)}" aria-label="Remove ${esc(s.title)}">✕</button></span>`).join('');
   $('exclusions').innerHTML = view.exclusionLines.map(line => `<p>${esc(line)}</p>`).join('');
-  $('browse').disabled = !view.ready;
+  $('browse').hidden = !view.ready;
 
-  $('modes').innerHTML = '<legend class="sr-only">Dictation mode</legend>' + view.modes.map(m => `
-    <label class="mode-card${m.selected ? ' chosen' : ''}"><input type="radio" name="mode" value="${m.modeId}" ${m.selected ? 'checked' : ''}>
-      <span class="mode-number" aria-hidden="true">${m.number}</span>
-      <span><strong><span class="hear">Hear ${esc(m.hear)}</span> <span aria-hidden="true">→</span><span class="sr-only">, then</span> <span class="write">write ${esc(m.write)}</span></strong>
-      ${view.chosenSets.length ? `<small>${m.usable} ${m.usable === 1 ? 'word' : 'words'}</small>` : ''}</span></label>`).join('');
-  $('write-time').innerHTML = '<legend class="field-label">Writing time after each word</legend>' + WRITE_SECONDS.map(s => `
-    <label class="time-option"><input type="radio" name="write" value="${s}" ${s === selection.writeSeconds ? 'checked' : ''}><span>${s} seconds</span></label>`).join('');
+  // The five modes, grouped by what the student hears.
+  $('modes').innerHTML = ['Chinese', 'English'].map(hear => `<div class="mode-group" role="group" aria-label="Hear ${hear}"><p class="field-label">Hear ${hear}, write:</p><div class="mode-options">
+    ${view.modes.filter(m => m.hear === hear).map(m => `<label class="mode-option"><input type="radio" name="mode" value="${m.modeId}" aria-label="Hear ${esc(m.hear)}, write ${esc(m.write)}" ${m.selected ? 'checked' : ''}><span>${esc(m.write)}</span></label>`).join('')}</div></div>`).join('');
+  $('write-time').innerHTML = '<legend class="field-label">Writing time (seconds)</legend>' + WRITE_SECONDS.map(s => `
+    <label class="time-option"><input type="radio" name="write" value="${s}" ${s === selection.writeSeconds ? 'checked' : ''}><span>${s}</span></label>`).join('');
 
   $('config-status').textContent = view.message;
   $('time-note').hidden = !view.timeNote; $('time-note').textContent = view.timeNote;
   $('start').disabled = loading || !view.ready;
   if (sets.length) history.replaceState(null, '', `?${selectionToParams(selection)}${DIAG ? '&diag=1' : ''}`);
+  if (focused) [...document.querySelectorAll('#setup input')].find(i => i.name === focused.name && i.value === focused.value)?.focus({ preventScroll: true });
 }
 
 function refuse(message) {
   $('set-refused').textContent = message; $('set-refused').hidden = !message;
 }
 
+// Loading messages appear only when something went wrong.
+function problem(message) { $('load-status').textContent = message; $('load-problem').hidden = !message; }
+
 async function refreshCatalogue() {
   if (loading) return;
   loading = true; $('reload').disabled = true; $('start').disabled = true;
-  $('load-status').textContent = 'Loading published vocabulary…';
+  problem('');
   render();
   try {
     let timer;
     const raw = await Promise.race([getSets(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 15000); })]).finally(() => clearTimeout(timer));
     sets = dictationCatalogue(raw).sets;
-    $('load-status').textContent = sets.length ? `${sets.length} Vocabulary Sets available.` : 'No Vocabulary Sets are available yet.';
+    problem(sets.length ? '' : 'No Vocabulary Sets are available yet.');
   } catch {
-    $('load-status').textContent = 'Vocabulary could not be loaded. Check your connection and tap Reload vocabulary.';
+    problem('Vocabulary could not be loaded. Check your connection and try again.');
   } finally {
     loading = false; $('reload').disabled = false;
     selection = normaliseSelection(sets, selection);

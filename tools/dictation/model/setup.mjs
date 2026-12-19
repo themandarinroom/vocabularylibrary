@@ -31,7 +31,7 @@ export function setGroups(sets) {
 // Tick or untick a set. A third set is refused with a friendly message; nothing is unticked for the student.
 export function toggleSet(selection, setId) {
   const setIds = selection.setIds.includes(setId) ? selection.setIds.filter(id => id !== setId) : [...selection.setIds, setId];
-  if (setIds.length > MAX_SETS) return { selection, refused: true, message: `You can choose up to ${MAX_SETS} Vocabulary Sets. Untick one to choose another.` };
+  if (setIds.length > MAX_SETS) return { selection, refused: true, message: `You can choose up to ${MAX_SETS} sets. Untick one to choose another.` };
   return { selection: { ...selection, setIds }, refused: false, message: '' };
 }
 
@@ -59,14 +59,14 @@ export function setupView(sets, rawSelection) {
   const words = pool.items.length, ready = selection.setIds.length > 0 && words > 0;
   const time = estimate(words, selection.writeSeconds);
   let message;
-  if (!selection.setIds.length) message = 'Choose one or two Vocabulary Sets to begin.';
+  if (!selection.setIds.length) message = 'Choose one or two sets to begin.';
   else if (!words) message = `These words cannot be used for “${MODES[selection.modeId].label}”. Choose another mode or another set.`;
-  else message = `${words} ${words === 1 ? 'word' : 'words'} ready · about ${time.minutes} min of listening and writing.`;
+  else message = `${words} ${words === 1 ? 'word' : 'words'} · about ${time.minutes} min`;
   return {
     selection, groups: setGroups(visible), hiddenSelected: chosenSets.filter(s => !visible.includes(s)),
     chosenSets: chosenSets.map(s => ({ id: s.id, title: s.title, chineseTitle: s.chineseTitle, cover: s.cover, yearLevel: s.yearLevel })),
     pool, words, duplicates: pool.duplicates, exclusionLines: pool.exclusionLines, modes, ready, message,
-    timeNote: ready && !time.withinLimit ? 'That is a lot of words for one 15-minute session. You may not reach every word, and that is fine: unfinished words are simply not assessed.' : '',
+    timeNote: ready && !time.withinLimit ? 'That is a lot for 15 minutes. It is fine if you do not reach every word.' : '',
     start: ready ? { setIds: selection.setIds, modeId: selection.modeId, writeSeconds: selection.writeSeconds } : null
   };
 }

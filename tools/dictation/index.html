@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Dictation · The Mandarin Room</title>
   <link rel="icon" href="../../assets/brand/emblem-header.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=dictation-c1">
+  <link rel="stylesheet" href="./styles.css?v=dictation-c2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to Dictation</a>
@@ -26,60 +26,38 @@
     <button id="boot-retry" type="button" class="secondary-button" hidden>Reload page</button>
 
     <section id="setup" class="setup-screen" aria-labelledby="setup-title">
-      <div class="hero">
-        <p class="eyebrow">Listening Masters</p>
-        <h1 id="setup-title">Dictation <span lang="zh-Hans">听写</span></h1>
-        <p>Listen, write, check and improve. Each word is read three times: normal, slow, then normal again. Write your answer on paper, then check your own work.</p>
-      </div>
+      <h1 id="setup-title" class="sr-only">Dictation <span lang="zh-Hans">听写</span></h1>
 
       <div class="setup-grid">
         <section class="panel words-panel" aria-labelledby="set-title">
-          <div class="panel-heading"><span class="step">1</span><h2 id="set-title">Choose your words</h2></div>
+          <div class="panel-heading"><span class="step">1</span><h2 id="set-title">Choose 1 or 2 sets</h2></div>
           <div class="panel-body">
-            <p class="field-label" id="year-label">Year level</p>
-            <div id="year-filter" class="year-filter" role="group" aria-labelledby="year-label"></div>
-            <p class="field-label" id="set-label">Vocabulary Sets <span class="field-hint">Choose one or two</span></p>
-            <div id="set-picker" class="set-grid" role="group" aria-labelledby="set-label" aria-busy="true"><p class="help">Loading…</p></div>
+            <div id="year-filter" class="year-filter" role="group" aria-label="Year level"></div>
+            <div id="set-picker" class="set-grid" role="group" aria-labelledby="set-title" aria-busy="true"><p class="help">Loading…</p></div>
             <p id="set-refused" class="notice warning" role="alert" hidden></p>
-            <p id="load-status" class="help" role="status">Loading published vocabulary…</p>
-            <button id="reload" type="button" class="text-button">Reload vocabulary</button>
+            <div id="load-problem" class="load-problem" hidden><p id="load-status" class="notice warning" role="status"></p><button id="reload" type="button" class="text-button">Try again</button></div>
           </div>
         </section>
 
-        <div class="side-column">
-          <section class="panel" aria-labelledby="chosen-title">
-            <div class="panel-heading"><span class="step">2</span><h2 id="chosen-title">Your words</h2></div>
-            <div class="panel-body">
-              <div id="chosen-sets" class="chosen-sets"><p class="help">No sets chosen yet.</p></div>
-              <p id="word-count" class="help" aria-live="polite"></p>
-              <div id="exclusions" class="help"></div>
-              <button id="browse" type="button" class="secondary-button" disabled>Browse the words first <span class="field-hint">optional</span></button>
-            </div>
-          </section>
+        <section class="panel mode-panel" aria-labelledby="mode-title">
+          <div class="panel-heading"><span class="step">2</span><h2 id="mode-title">Choose what to write</h2></div>
+          <div class="panel-body">
+            <div id="modes" class="modes" role="radiogroup" aria-labelledby="mode-title"></div>
+            <fieldset id="write-time" class="write-time"><legend class="field-label">Writing time (seconds)</legend></fieldset>
+          </div>
+        </section>
 
-          <section class="panel" aria-labelledby="mode-title">
-            <div class="panel-heading"><span class="step">3</span><h2 id="mode-title">Choose how to practise</h2></div>
-            <div class="panel-body">
-              <fieldset id="modes" class="modes"><legend class="sr-only">Dictation mode</legend></fieldset>
-              <fieldset id="write-time" class="write-time"><legend class="field-label">Writing time after each word</legend></fieldset>
-            </div>
-          </section>
-
-          <section class="panel ready-panel" aria-labelledby="ready-title">
-            <div class="panel-heading"><span class="step">4</span><h2 id="ready-title">Get ready to write</h2></div>
-            <div class="panel-body">
-              <div class="materials" aria-label="What you need">
-                <div class="material"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="6" width="26" height="34" rx="3" fill="#fffdf8" stroke="#176a5a" stroke-width="2.5"/><path d="M14 15h16M14 22h16M14 29h10" stroke="#9bb6a9" stroke-width="2.5" stroke-linecap="round"/><path d="M33 40l9-19 4 2-9 19-5 2z" fill="#ffd85a" stroke="#8a6a12" stroke-width="2" stroke-linejoin="round"/></svg><span><strong>Paper and a pencil</strong><small>Number your lines 1, 2, 3…</small></span></div>
-                <p class="material-or" aria-hidden="true">or</p>
-                <div class="material"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="9" width="34" height="27" rx="3" fill="#fff" stroke="#176a5a" stroke-width="2.5"/><path d="M11 18c4-4 7 4 11 0s7 4 10 0" fill="none" stroke="#2b6cb0" stroke-width="2.5" stroke-linecap="round"/><rect x="31" y="34" width="14" height="5" rx="2.5" transform="rotate(-35 38 36)" fill="#2b6cb0"/></svg><span><strong>A mini whiteboard and marker</strong><small>Keep your answers until you check them</small></span></div>
-              </div>
-              <p id="config-status" class="notice" role="status">Choose one or two Vocabulary Sets to begin.</p>
-              <p id="time-note" class="help" hidden></p>
-              <button id="start" type="button" class="primary-button" disabled>Start Dictation <span lang="zh-Hans">开始听写</span></button>
-              <p class="help">You have up to 15 minutes from when you start. No sign-in needed. Nothing is uploaded.</p>
-            </div>
-          </section>
-        </div>
+        <section class="panel start-panel" aria-label="Start">
+          <div id="chosen-sets" class="chosen-sets"></div>
+          <div class="start-line">
+            <p id="config-status" class="config-status" role="status">Choose one or two sets to begin.</p>
+            <button id="browse" type="button" class="text-button" hidden>See the words</button>
+          </div>
+          <div id="exclusions" class="help"></div>
+          <p id="time-note" class="help" hidden></p>
+          <p class="materials"><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="9" y="6" width="26" height="34" rx="3" fill="#fffdf8" stroke="#176a5a" stroke-width="2.5"/><path d="M14 15h16M14 22h16M14 29h10" stroke="#9bb6a9" stroke-width="2.5" stroke-linecap="round"/><path d="M33 40l9-19 4 2-9 19-5 2z" fill="#ffd85a" stroke="#8a6a12" stroke-width="2" stroke-linejoin="round"/></svg><svg class="material-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="9" width="34" height="27" rx="3" fill="#fff" stroke="#176a5a" stroke-width="2.5"/><path d="M11 18c4-4 7 4 11 0s7 4 10 0" fill="none" stroke="#2b6cb0" stroke-width="2.5" stroke-linecap="round"/><rect x="31" y="34" width="14" height="5" rx="2.5" transform="rotate(-35 38 36)" fill="#2b6cb0"/></svg><span>Get paper and a pencil, or a mini whiteboard and marker.</span></p>
+          <button id="start" type="button" class="primary-button" disabled>Start Dictation <span lang="zh-Hans">开始听写</span></button>
+        </section>
       </div>
     </section>
 
@@ -167,6 +145,6 @@
 
     <details id="diagnostics" class="diagnostics" hidden><summary>Device diagnostics</summary><pre id="diag-log"></pre></details>
   </main>
-  <script type="module" src="./bootstrap.mjs?v=dictation-c1"></script>
+  <script type="module" src="./bootstrap.mjs?v=dictation-c2"></script>
 </body>
 </html>
