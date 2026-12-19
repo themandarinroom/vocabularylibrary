@@ -10,10 +10,10 @@ import { getMode } from './modes.mjs';
 
 // ---- Catalogue ----
 
-// Sets published without a cover of their own get the picture the website's Vocabulary page shows for them
-// (Owner, 19 Dec), cropped from its topic-covers-transparent.png. A cover saved in the editor always wins.
-const NUMBERS_COVER = new URL('../assets/covers/numbers.webp', import.meta.url).href;
-const FAMILY_COVER = new URL('../assets/covers/family.webp', import.meta.url).href;
+// Covers supplied by the Owner (19 Dec) for the three sets published without one: 123 for Numbers 0-10 and Age,
+// the family picture for Family. A cover saved in the editor always wins.
+const NUMBERS_COVER = new URL('../assets/covers/numbers.webp?v=2', import.meta.url).href;
+const FAMILY_COVER = new URL('../assets/covers/family.webp?v=2', import.meta.url).href;
 export const DEFAULT_COVERS = Object.freeze({ 'prep-numbers': NUMBERS_COVER, 'year2-family': FAMILY_COVER, 'year3-age': NUMBERS_COVER });
 
 // One read of the published sets (the caller passes the raw sets from the shared store). Covers and display fields
