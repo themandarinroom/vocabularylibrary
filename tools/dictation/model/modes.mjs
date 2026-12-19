@@ -50,7 +50,7 @@ export const MODES = Object.freeze({
   'en-english-pinyin-hanzi': mode({ id: 'en-english-pinyin-hanzi', number: 10, prompt: 'en', parts: ['english', 'pinyin', 'hanzi'], needs: ['english', 'pinyin'],
     hear: 'English', write: 'English + Pinyin + Hanzi', label: 'Listen in English · write English + Pinyin + Hanzi',
     learningIntention: 'I am learning to recall Mandarin words in both Pinyin and Hanzi (Chinese characters) from their English meaning.',
-    successCriteria: 'I can listen to an English word and write the English word, the Pinyin and the Hanzi (Chinese characters), then check my own answers.' })
+    successCriteria: 'I can listen to an English word and write the English word, its Chinese translation in Pinyin and Hanzi (Chinese characters), and then check my own answers.' })
 });
 export const MODE_ORDER = Object.freeze(Object.keys(MODES));
 export const DEFAULT_MODE = 'zh-pinyin';
