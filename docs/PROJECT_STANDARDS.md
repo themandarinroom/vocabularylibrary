@@ -24,7 +24,7 @@ This is the shared standards hub for every agent (Claude Code, Codex) and person
 | Part | What it is | Source | Hosting |
 |---|---|---|---|
 | Website | themandarinroom.au: Home, Vocabulary, Units, Activities, Topics, Pinyin, Hanzi, About, teacher pages | `themandarinroom/website-integration-staging`, branch `production` | Firebase Hosting site `the-mandarin-room` (+ `the-mandarin-room.web.app`) |
-| Vocabulary Library | Library, editor, Student View, and the tools in `tools/`: Word Randomiser, Bingo Solo (`bingo-board`), Build the Great Wall, Tarsia Puzzle, `listening-core`, `vocabulary-games-core` | `themandarinroom/vocabularylibrary`, branch `main` | GitHub Pages: themandarinroom.github.io/vocabularylibrary/ |
+| Vocabulary Library | Library, editor, Student View, and the tools in `tools/`: Word Randomiser, Bingo Solo (`bingo-board`), Build the Great Wall, Dictation, Tarsia Puzzle, `listening-core`, `vocabulary-games-core` | `themandarinroom/vocabularylibrary`, branch `main` | GitHub Pages: themandarinroom.github.io/vocabularylibrary/ |
 | Firebase backend | Firestore (`vocabularySets`, `vocabularyTeacherVoices`, Units, Journey and others), Storage, Auth (`authorizedTeachers`), Functions | Rules: this repo (§6). Functions: see the workspace map (§8) | Projects `the-mandarin-room` (Production) and `the-mandarin-room-staging` |
 | Units, Speaking | Separate GitHub Pages apps linked from the website | `themandarinroom/units`, `themandarinroom/speaking` | GitHub Pages. Do not change their base paths |
 
